@@ -13,6 +13,11 @@ htmlcov/
 
 build/
 dist/
+!dist/
+dist/*
+!dist/freecad-addon/
+dist/freecad-addon/*
+!dist/freecad-addon/.gitkeep
 *.egg-info/
 
 .env

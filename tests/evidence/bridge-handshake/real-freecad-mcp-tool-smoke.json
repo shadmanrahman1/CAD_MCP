@@ -1,0 +1,14 @@
+{
+  "freecad_version": "1.1.1",
+  "registered_commands": [
+    "OpenCAD_StartBridge",
+    "OpenCAD_StopBridge"
+  ],
+  "tcp_after_first_start": true,
+  "tcp_after_second_start": true,
+  "credential_saved": false,
+  "workbench_activation": "ok:OpenCADBridgeWorkbench",
+  "workbenches": [
+    "OpenCADBridgeWorkbench"
+  ]
+}

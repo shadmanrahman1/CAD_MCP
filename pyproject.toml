@@ -31,11 +31,20 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["apps/mcp_server/opencad_mcp"]
+packages = [
+  "apps/mcp_server/opencad_mcp",
+  "packages/freecad_adapter/opencad_freecad_adapter",
+  "packages/protocol/opencad_protocol",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["apps/mcp_server"]
+pythonpath = [
+  "apps/freecad_addon",
+  "apps/mcp_server",
+  "packages/freecad_adapter",
+  "packages/protocol",
+]
 
 [tool.ruff]
 line-length = 100
@@ -47,8 +56,11 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.pyright]
 include = ["apps", "packages", "tests"]
 extraPaths = [
+  "apps/freecad_addon",
   "apps/mcp_server",
   "packages/cad_ir",
+  "packages/freecad_adapter",
+  "packages/protocol",
   "packages/state",
   "packages/validation",
 ]

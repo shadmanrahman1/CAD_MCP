@@ -1,0 +1,11 @@
+{
+    "python_version":  "3.11.15",
+    "mcp_version":  "1.28.1",
+    "os":  "Windows",
+    "freecad_candidate_found":  true,
+    "freecad_detected":  true,
+    "freecad_probe_status":  "success",
+    "freecad_version":  "1.1.1",
+    "freecad_python_version":  "3.11.14",
+    "occt_version":  "7.8.1"
+}

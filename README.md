@@ -35,15 +35,45 @@ uv run pyright
 uv run pytest
 ```
 
+## Diagnose the Local Environment
+
+```powershell
+.\scripts\diagnose-environment.ps1
+```
+
+This emits machine-readable JSON. FreeCAD detection is non-fatal; if FreeCAD is not installed or not found, the FreeCAD fields are `null`.
+
 ## Run the MCP Server
 
 ```powershell
 uv run opencad-mcp
 ```
 
-Current tool:
+Current tools:
 
 - `health_check`: returns service, version, SDK version, and capability metadata without requiring FreeCAD.
+- `get_connection_status`: checks the authenticated local FreeCAD bridge and returns connected metadata or a structured disconnected error.
+
+## FreeCAD Bridge Handshake
+
+Issue 003 adds only the authenticated bridge handshake. It does not add CAD modelling, arbitrary Python execution, filesystem access, export, screenshots, graph memory, or a dashboard.
+
+Bridge environment variables:
+
+```powershell
+$env:OPENCAD_BRIDGE_HOST = "127.0.0.1"
+$env:OPENCAD_BRIDGE_PORT = "9787"
+$env:OPENCAD_BRIDGE_TOKEN = "<local session token>"
+$env:OPENCAD_BRIDGE_TIMEOUT_SECONDS = "2"
+```
+
+Manual FreeCAD smoke-test steps are documented in [docs/setup/freecad-bridge-handshake.md](docs/setup/freecad-bridge-handshake.md).
+
+Build the staged FreeCAD add-on before installing it:
+
+```powershell
+.\scripts\build-freecad-addon.ps1
+```
 
 ## Current Boundaries
 

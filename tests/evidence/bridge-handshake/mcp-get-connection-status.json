@@ -1,0 +1,15 @@
+{
+    "bridge_reachable":  true,
+    "bridge_version":  "0.1.0",
+    "capabilities":  [
+                         "health",
+                         "document_read"
+                     ],
+    "freecad_ready":  true,
+    "freecad_version":  "1.1.1",
+    "latency_ms":  5,
+    "occt_version":  "7.8.1",
+    "protocol_version":  "0.1",
+    "python_version":  "3.11.14",
+    "status":  "connected"
+}

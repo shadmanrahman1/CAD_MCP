@@ -1,3 +1,8 @@
+$Quiet = $false
+if ($args -contains "-Quiet") {
+    $Quiet = $true
+}
+
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 
 $env:UV_PROJECT_ENVIRONMENT = Join-Path $RepoRoot ".venv"
@@ -18,5 +23,7 @@ foreach ($cacheDir in $cacheDirs) {
     New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
 }
 
-Write-Host "Loaded OpenCAD Forge local dev environment."
-Write-Host "Repo root: $RepoRoot"
+if (-not $Quiet) {
+    Write-Host "Loaded OpenCAD Forge local dev environment."
+    Write-Host "Repo root: $RepoRoot"
+}

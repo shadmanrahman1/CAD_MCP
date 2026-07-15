@@ -1,6 +1,8 @@
 # OpenCADBridge
 
-Placeholder for the future FreeCAD add-on.
+Source package for the OpenCAD Forge FreeCAD add-on.
+
+Install the staged bundle built by `scripts/build-freecad-addon.ps1`, not this raw source folder.
 
 Current milestone rules:
 

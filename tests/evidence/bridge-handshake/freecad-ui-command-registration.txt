@@ -1,0 +1,12 @@
+Real FreeCAD 1.1.1
+Workbench visible: PASS
+Workbench activation: PASS
+OpenCAD command registration: PASS
+Expected commands: OpenCAD_StartBridge, OpenCAD_StopBridge
+Actual commands: [OpenCAD_StartBridge, OpenCAD_StopBridge]
+Bridge listener: PASS on 127.0.0.1:8765
+Duplicate Start: PASS
+Repeated Stop: PASS
+Stop to Start recovery: PASS
+MCP get_connection_status: PASS
+Credential leakage observed: NO
