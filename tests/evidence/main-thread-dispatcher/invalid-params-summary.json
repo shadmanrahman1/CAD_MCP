@@ -1,0 +1,43 @@
+{
+  "case_count": 4,
+  "cases": [
+    {
+      "case": "null",
+      "duration_ms": 3.495,
+      "error_code": "INVALID_DISPATCH_PARAMS",
+      "ok": false,
+      "request_id": "invalid-null-cd52aa21-c232-420d-ac3b-e1b3d37be593",
+      "retryable": false,
+      "returned_result": false
+    },
+    {
+      "case": "array",
+      "duration_ms": 14.852,
+      "error_code": "INVALID_DISPATCH_PARAMS",
+      "ok": false,
+      "request_id": "invalid-array-c8219449-4fd7-441c-bb62-be0122610846",
+      "retryable": false,
+      "returned_result": false
+    },
+    {
+      "case": "unexpected_field",
+      "duration_ms": 2.462,
+      "error_code": "INVALID_DISPATCH_PARAMS",
+      "ok": false,
+      "request_id": "invalid-unexpected_field-8755d172-5521-4bf4-a217-e19fc192ff3b",
+      "retryable": false,
+      "returned_result": false
+    },
+    {
+      "case": "string",
+      "duration_ms": 20.665,
+      "error_code": "INVALID_DISPATCH_PARAMS",
+      "ok": false,
+      "request_id": "invalid-string-63be6f69-ab9d-4864-8b5a-6233e5cbee43",
+      "retryable": false,
+      "returned_result": false
+    }
+  ],
+  "gui_thread_execution_failed_count": 0,
+  "invalid_dispatch_params_count": 4
+}

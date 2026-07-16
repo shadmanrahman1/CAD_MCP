@@ -1,0 +1,14 @@
+{
+  "caller_was_gui_thread": false,
+  "dispatcher_generation_id": "not_exposed",
+  "dispatcher_protocol_version": "dispatcher/0.1",
+  "dispatcher_status": "ready",
+  "duration_ms": 150.696,
+  "executed_on_gui_thread": true,
+  "freecad_version": "1.1.1",
+  "ok": true,
+  "pyside_version": "6.8.3",
+  "python_version": "3.11.14",
+  "qt_version": "6.8.3",
+  "request_id": "single-68b3b9ee-5249-40d1-b384-233821a2ad50"
+}

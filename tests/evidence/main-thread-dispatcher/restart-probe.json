@@ -1,0 +1,13 @@
+{
+  "caller_was_gui_thread": false,
+  "dispatcher_generation_after": "not_exposed",
+  "dispatcher_generation_before": "not_exposed",
+  "duration_ms": 17.522,
+  "executed_on_gui_thread": true,
+  "listener_count_after_restart": 1,
+  "listener_open_after_restart": true,
+  "old_generation_overwrite_check": "request_id_correlation_verified_generation_not_exposed",
+  "probe_ok": true,
+  "probe_request_id": "restart-ded51b05-8881-49f3-a8ce-0925e8d48937",
+  "restart_command_ok": true
+}

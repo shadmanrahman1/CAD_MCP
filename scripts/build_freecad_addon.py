@@ -18,6 +18,7 @@ ADDON_FILES = (
     "README.md",
     "bridge_server.py",
     "commands.py",
+    "gui_dispatcher.py",
     "version.py",
 )
 

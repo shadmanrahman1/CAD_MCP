@@ -18,6 +18,15 @@ The handshake code and authentication semantics are not design targets for this
 milestone except where a new read-only method must reuse the existing bridge
 transport safely.
 
+## Progress
+
+006A - Main-thread dispatcher: Complete.
+
+- Validated in real FreeCAD 1.1.1 GUI.
+- Evidence: `tests/evidence/main-thread-dispatcher/`.
+- Milestone: `docs/milestones/main-thread-dispatcher-v0.2.0.md`.
+- No document inspection or mutation API was exposed.
+
 ## 2. Current Architecture
 
 The current architecture is intentionally narrow:

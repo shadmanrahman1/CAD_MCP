@@ -9,11 +9,17 @@ import platform
 import socket
 import socketserver
 import threading
+import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from opencad_protocol.dispatcher import (
+    DISPATCHER_PROBE_METHOD,
+    DispatcherProbeRequest,
+    DispatcherProbeResult,
+)
 from opencad_protocol.envelope import RequestEnvelope, ResponseEnvelope
 from opencad_protocol.errors import (
     BridgeErrorCode,
@@ -25,6 +31,11 @@ from opencad_protocol.handshake import BridgeHandshakeResult
 from opencad_protocol.security import MAX_PAYLOAD_BYTES, is_forbidden_method
 from opencad_protocol.validation import ProtocolValidationError, require_string
 from opencad_protocol.version import BRIDGE_VERSION, PROTOCOL_VERSION
+
+try:
+    from .gui_dispatcher import DispatcherSubmissionError, MainThreadDispatcher
+except ImportError:  # Staged FreeCAD add-on imports modules from its root directory.
+    from gui_dispatcher import DispatcherSubmissionError, MainThreadDispatcher  # type: ignore
 
 DEFAULT_BRIDGE_HOST = "127.0.0.1"
 DEFAULT_BRIDGE_PORT = 9787
@@ -73,9 +84,11 @@ class _ThreadingBridgeServer(socketserver.ThreadingTCPServer):
         handler_cls: type[socketserver.BaseRequestHandler],
         config: BridgeServerConfig,
         metadata_provider: Callable[[], BridgeHandshakeResult | None],
+        dispatcher: MainThreadDispatcher | None = None,
     ) -> None:
         self.config = config
         self.metadata_provider = metadata_provider
+        self.dispatcher = dispatcher
         self.request_queue_size = config.listen_backlog
         self._client_slots = threading.BoundedSemaphore(config.max_concurrent_clients)
         self._active_lock = threading.Lock()
@@ -188,7 +201,7 @@ class _ThreadingBridgeServer(socketserver.ThreadingTCPServer):
                     retryable=False,
                     message="The requested bridge method is outside the handshake scope.",
                 )
-            if parsed.method != "bridge.handshake":
+            if parsed.method not in {"bridge.handshake", DISPATCHER_PROBE_METHOD}:
                 return request_id, ErrorDetails(
                     code=BridgeErrorCode.METHOD_NOT_FOUND,
                     retryable=False,
@@ -207,6 +220,7 @@ class _ThreadingBridgeServer(socketserver.ThreadingTCPServer):
 
 class _BridgeRequestHandler(socketserver.BaseRequestHandler):
     def handle(self) -> None:
+        started_at = time.monotonic()
         server = self.server
         if not isinstance(server, _ThreadingBridgeServer):
             return
@@ -252,6 +266,8 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
                     ),
                 )
                 return
+            if self._try_write_dispatcher_probe_param_error(server, payload, request_id):
+                return
             request = RequestEnvelope.model_validate(payload)
         except (json.JSONDecodeError, UnicodeDecodeError, ProtocolValidationError):
             self._write_error(
@@ -284,6 +300,10 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
                     message="The requested bridge method is outside the handshake scope.",
                 ),
             )
+            return
+
+        if request.method == DISPATCHER_PROBE_METHOD:
+            self._handle_dispatcher_probe(server, request, started_at)
             return
 
         if request.method != "bridge.handshake":
@@ -328,6 +348,109 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
             request_id=request.request_id,
             ok=True,
             result=result.model_dump(mode="json"),
+            error=None,
+        )
+        self._write_response(response)
+
+    def _try_write_dispatcher_probe_param_error(
+        self,
+        server: _ThreadingBridgeServer,
+        payload: Any,
+        request_id: str,
+    ) -> bool:
+        if not isinstance(payload, dict):
+            return False
+        if payload.get("method") != DISPATCHER_PROBE_METHOD:
+            return False
+        if "params" not in payload or isinstance(payload.get("params"), dict):
+            return False
+
+        try:
+            parsed_request_id = require_string(payload, "request_id", max_length=128).strip()
+            session_token = require_string(payload, "session_token", max_length=4096)
+        except ProtocolValidationError:
+            return False
+
+        if not hmac.compare_digest(session_token, server.config.session_token):
+            self._write_error(
+                request_id=parsed_request_id,
+                error=ErrorDetails(
+                    code=BridgeErrorCode.AUTHENTICATION_FAILED,
+                    retryable=False,
+                    message="The bridge session token was rejected.",
+                ),
+            )
+            return True
+
+        self._write_error(
+            request_id=parsed_request_id or request_id,
+            error=ErrorDetails(
+                code=BridgeErrorCode.INVALID_DISPATCH_PARAMS,
+                retryable=False,
+                message="Dispatcher request parameters are invalid.",
+            ),
+        )
+        return True
+
+    def _handle_dispatcher_probe(
+        self,
+        server: _ThreadingBridgeServer,
+        request: RequestEnvelope,
+        started_at: float,
+    ) -> None:
+        try:
+            DispatcherProbeRequest.model_validate(request.params)
+        except ProtocolValidationError:
+            self._write_error(
+                request_id=request.request_id,
+                error=ErrorDetails(
+                    code=BridgeErrorCode.INVALID_DISPATCH_PARAMS,
+                    retryable=False,
+                    message="Dispatcher request parameters are invalid.",
+                ),
+            )
+            return
+
+        dispatcher = server.dispatcher
+        if dispatcher is None:
+            self._write_error(
+                request_id=request.request_id,
+                error=ErrorDetails(
+                    code=BridgeErrorCode.DISPATCHER_UNAVAILABLE,
+                    retryable=True,
+                    message="The FreeCAD GUI dispatcher is unavailable.",
+                ),
+            )
+            return
+
+        timeout_seconds = server.config.request_timeout_seconds - (time.monotonic() - started_at)
+        try:
+            result = dispatcher.submit(
+                operation=request.method,
+                payload=request.params,
+                request_id=request.request_id,
+                timeout_seconds=timeout_seconds,
+            )
+            parsed = DispatcherProbeResult.model_validate(result)
+        except DispatcherSubmissionError as exc:
+            self._write_error(request_id=request.request_id, error=exc.error)
+            return
+        except ProtocolValidationError:
+            self._write_error(
+                request_id=request.request_id,
+                error=ErrorDetails(
+                    code=BridgeErrorCode.FREECAD_BRIDGE_MALFORMED_RESPONSE,
+                    retryable=True,
+                    message="The FreeCAD GUI dispatcher returned malformed data.",
+                ),
+            )
+            return
+
+        response = ResponseEnvelope(
+            protocol_version=PROTOCOL_VERSION,
+            request_id=request.request_id,
+            ok=True,
+            result=parsed.model_dump(mode="json"),
             error=None,
         )
         self._write_response(response)
@@ -380,6 +503,7 @@ class OpenCADBridgeServer:
         config: BridgeServerConfig,
         runtime_snapshot: BridgeHandshakeResult | None = None,
         metadata_provider: Callable[[], BridgeHandshakeResult | None] | None = None,
+        dispatcher: MainThreadDispatcher | None = None,
     ) -> None:
         self._config = config
         self._metadata_provider = metadata_provider or (lambda: runtime_snapshot)
@@ -388,6 +512,7 @@ class OpenCADBridgeServer:
             _BridgeRequestHandler,
             config,
             self._metadata_provider,
+            dispatcher,
         )
         self._thread: threading.Thread | None = None
         self._started = False

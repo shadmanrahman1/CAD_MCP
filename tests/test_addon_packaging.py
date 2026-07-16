@@ -22,6 +22,7 @@ def test_staged_addon_imports_without_repo_pythonpath(tmp_path) -> None:
 
     assert (addon_dir / "bridge_server.py").exists()
     assert (addon_dir / "commands.py").exists()
+    assert (addon_dir / "gui_dispatcher.py").exists()
     assert (addon_dir / "opencad_protocol").is_dir()
     assert not (addon_dir / "opencad_freecad_adapter").exists()
 

@@ -1,0 +1,8 @@
+{
+  "contains_import_error": false,
+  "contains_name_error": false,
+  "contains_opencad_text": true,
+  "contains_traceback": false,
+  "secret_leak_detected": false,
+  "text_widgets_scanned": 2
+}

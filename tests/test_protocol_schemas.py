@@ -1,4 +1,9 @@
 import pytest
+from opencad_protocol.dispatcher import (
+    DISPATCHER_PROTOCOL_VERSION,
+    DispatcherProbeRequest,
+    DispatcherProbeResult,
+)
 from opencad_protocol.envelope import RequestEnvelope, ResponseEnvelope
 from opencad_protocol.errors import BridgeErrorCode, ErrorDetails
 from opencad_protocol.handshake import BridgeHandshakeResult
@@ -167,3 +172,44 @@ def test_handshake_rejects_malformed_capabilities(capabilities: object) -> None:
 
     with pytest.raises(ProtocolValidationError):
         BridgeHandshakeResult.model_validate(payload)
+
+
+def test_dispatcher_probe_request_rejects_unknown_fields() -> None:
+    with pytest.raises(ProtocolValidationError):
+        DispatcherProbeRequest.model_validate({"operation": "not-allowed"})
+
+
+def test_dispatcher_probe_result_is_strict() -> None:
+    result = DispatcherProbeResult.model_validate(
+        {
+            "request_id": "request-1",
+            "dispatcher_status": "ready",
+            "executed_on_gui_thread": True,
+            "caller_was_gui_thread": False,
+            "dispatcher_protocol_version": DISPATCHER_PROTOCOL_VERSION,
+            "freecad_version": "1.1.1",
+            "python_version": "3.11.14",
+            "pyside_version": "6.8.3",
+            "qt_version": "6.8.3",
+        }
+    )
+
+    assert result.dispatcher_status == "ready"
+    assert result.executed_on_gui_thread is True
+
+
+def test_dispatcher_probe_result_rejects_bad_status() -> None:
+    with pytest.raises(ProtocolValidationError):
+        DispatcherProbeResult.model_validate(
+            {
+                "request_id": "request-1",
+                "dispatcher_status": "maybe",
+                "executed_on_gui_thread": True,
+                "caller_was_gui_thread": False,
+                "dispatcher_protocol_version": DISPATCHER_PROTOCOL_VERSION,
+                "freecad_version": "1.1.1",
+                "python_version": "3.11.14",
+                "pyside_version": "6.8.3",
+                "qt_version": "6.8.3",
+            }
+        )

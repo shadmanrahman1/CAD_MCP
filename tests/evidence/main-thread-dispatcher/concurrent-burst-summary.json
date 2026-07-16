@@ -1,0 +1,92 @@
+{
+  "attempted": 16,
+  "bad_success_count": 0,
+  "duration_ms": 534.409,
+  "mismatch_count": 0,
+  "raw_transport_failure_count": 0,
+  "sample_rows": [
+    {
+      "caller_was_gui_thread": false,
+      "duration_ms": 3.63,
+      "error_code": null,
+      "executed_on_gui_thread": true,
+      "expected_request_id": "burst-00-ea07ea83-b370-42a4-9756-d68e0b2131eb",
+      "ok": true,
+      "response_request_id": "burst-00-ea07ea83-b370-42a4-9756-d68e0b2131eb",
+      "transport_ok": true
+    },
+    {
+      "caller_was_gui_thread": false,
+      "duration_ms": 2.335,
+      "error_code": null,
+      "executed_on_gui_thread": true,
+      "expected_request_id": "burst-01-6db910de-13a2-49dc-9e2f-fce0070699ff",
+      "ok": true,
+      "response_request_id": "burst-01-6db910de-13a2-49dc-9e2f-fce0070699ff",
+      "transport_ok": true
+    },
+    {
+      "caller_was_gui_thread": false,
+      "duration_ms": 3.397,
+      "error_code": null,
+      "executed_on_gui_thread": true,
+      "expected_request_id": "burst-02-2a3ab080-61d4-4d2d-a650-0b7ea3f629fc",
+      "ok": true,
+      "response_request_id": "burst-02-2a3ab080-61d4-4d2d-a650-0b7ea3f629fc",
+      "transport_ok": true
+    },
+    {
+      "caller_was_gui_thread": false,
+      "duration_ms": 3.201,
+      "error_code": null,
+      "executed_on_gui_thread": true,
+      "expected_request_id": "burst-03-83d65f1a-c30b-4a3b-abcd-443319f75b1d",
+      "ok": true,
+      "response_request_id": "burst-03-83d65f1a-c30b-4a3b-abcd-443319f75b1d",
+      "transport_ok": true
+    },
+    {
+      "caller_was_gui_thread": false,
+      "duration_ms": 3.836,
+      "error_code": null,
+      "executed_on_gui_thread": true,
+      "expected_request_id": "burst-04-4f6f9656-158a-4660-83a1-922d43bf11b7",
+      "ok": true,
+      "response_request_id": "burst-04-4f6f9656-158a-4660-83a1-922d43bf11b7",
+      "transport_ok": true
+    },
+    {
+      "caller_was_gui_thread": false,
+      "duration_ms": 3.948,
+      "error_code": null,
+      "executed_on_gui_thread": true,
+      "expected_request_id": "burst-05-d982df0f-f5b7-41dc-a627-1338fd10f674",
+      "ok": true,
+      "response_request_id": "burst-05-d982df0f-f5b7-41dc-a627-1338fd10f674",
+      "transport_ok": true
+    },
+    {
+      "caller_was_gui_thread": false,
+      "duration_ms": 4.025,
+      "error_code": null,
+      "executed_on_gui_thread": true,
+      "expected_request_id": "burst-06-bac930ad-1af2-49a2-8246-37a1f77217b9",
+      "ok": true,
+      "response_request_id": "burst-06-bac930ad-1af2-49a2-8246-37a1f77217b9",
+      "transport_ok": true
+    },
+    {
+      "caller_was_gui_thread": false,
+      "duration_ms": 4.481,
+      "error_code": null,
+      "executed_on_gui_thread": true,
+      "expected_request_id": "burst-07-18b65b50-f2dc-499c-a552-a96f2b896fba",
+      "ok": true,
+      "response_request_id": "burst-07-18b65b50-f2dc-499c-a552-a96f2b896fba",
+      "transport_ok": true
+    }
+  ],
+  "structured_busy_or_queue_full": 0,
+  "successes": 16,
+  "unexpected_error_count": 0
+}

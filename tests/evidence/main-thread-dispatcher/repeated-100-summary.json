@@ -1,0 +1,14 @@
+{
+  "attempted": 100,
+  "dispatcher_generation_ids": [
+    "not_exposed"
+  ],
+  "duration_ms_avg": 5.584,
+  "duration_ms_max": 26.692,
+  "duration_ms_min": 0.993,
+  "failure_count": 0,
+  "mismatch_count": 0,
+  "sample_failures": [],
+  "successes": 100,
+  "unique_response_request_ids": 100
+}

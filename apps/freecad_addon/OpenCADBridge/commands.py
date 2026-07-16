@@ -7,6 +7,7 @@ import builtins
 import contextlib
 import os
 import platform
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -27,6 +28,7 @@ try:
         BridgeServerConfig,
         OpenCADBridgeServer,
     )
+    from .gui_dispatcher import MainThreadDispatcher, create_qt_dispatcher
 except ImportError:  # Staged FreeCAD add-on imports modules from its root directory.
     from bridge_server import (  # type: ignore
         DEFAULT_BRIDGE_HOST,
@@ -34,6 +36,7 @@ except ImportError:  # Staged FreeCAD add-on imports modules from its root direc
         BridgeServerConfig,
         OpenCADBridgeServer,
     )
+    from gui_dispatcher import MainThreadDispatcher, create_qt_dispatcher  # type: ignore
 
 from opencad_protocol.handshake import BridgeHandshakeResult
 from opencad_protocol.validation import ProtocolValidationError
@@ -41,6 +44,7 @@ from opencad_protocol.version import BRIDGE_VERSION, PROTOCOL_VERSION
 
 _SERVER: OpenCADBridgeServer | None = None
 _STATE_ATTR = "_opencad_bridge_server"
+_DISPATCHER_ATTR = "_opencad_bridge_dispatcher"
 _REGISTERED_ATTR = "_opencad_bridge_registered_commands"
 
 
@@ -97,6 +101,7 @@ def start_bridge_from_environment(
     *,
     freecad_module: Any | None = None,
     part_module: Any | None = None,
+    dispatcher_factory: Callable[[], MainThreadDispatcher] | None = None,
 ) -> CommandResult:
     global _SERVER
 
@@ -109,6 +114,7 @@ def start_bridge_from_environment(
 
     host = os.environ.get("OPENCAD_BRIDGE_HOST", DEFAULT_BRIDGE_HOST)
     server: OpenCADBridgeServer | None = None
+    dispatcher: MainThreadDispatcher | None = None
     try:
         port = int(os.environ.get("OPENCAD_BRIDGE_PORT", str(DEFAULT_BRIDGE_PORT)))
         config = BridgeServerConfig(host=host, port=port, session_token=token)
@@ -117,21 +123,32 @@ def start_bridge_from_environment(
             freecad_module=freecad_module,
             part_module=part_module,
         )
-        server = OpenCADBridgeServer(config, runtime_snapshot=snapshot)
+        if dispatcher_factory is not None:
+            dispatcher = dispatcher_factory()
+        elif FreeCADGui is not None:
+            dispatcher = create_qt_dispatcher()
+        server = OpenCADBridgeServer(config, runtime_snapshot=snapshot, dispatcher=dispatcher)
         server.start()
     except RuntimeUnavailableError as exc:
         return CommandResult(ok=False, message=str(exc))
-    except (OSError, ValueError) as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         if server is not None:
             with contextlib.suppress(Exception):
                 server.stop()
+        if dispatcher is not None:
+            with contextlib.suppress(Exception):
+                dispatcher.stop()
         return CommandResult(ok=False, message=str(exc))
     except Exception:
         if server is not None:
             with contextlib.suppress(Exception):
                 server.stop()
+        if dispatcher is not None:
+            with contextlib.suppress(Exception):
+                dispatcher.stop()
         return CommandResult(ok=False, message="OpenCAD bridge could not start.")
 
+    _set_dispatcher(dispatcher)
     _set_server(server)
     return CommandResult(
         ok=True,
@@ -143,10 +160,17 @@ def stop_bridge() -> CommandResult:
     global _SERVER
 
     server = _get_server()
+    dispatcher = _get_dispatcher()
     if server is None:
+        if dispatcher is not None:
+            _set_dispatcher(None)
+            dispatcher.stop()
         return CommandResult(ok=True, message="OpenCAD bridge is not running.")
 
     _set_server(None)
+    _set_dispatcher(None)
+    if dispatcher is not None:
+        dispatcher.stop()
     server.stop()
     return CommandResult(ok=True, message="OpenCAD bridge stopped.")
 
@@ -220,6 +244,19 @@ def _set_server(server: OpenCADBridgeServer | None) -> None:
     else:
         setattr(builtins, _STATE_ATTR, server)
     _SERVER = server
+
+
+def _get_dispatcher() -> MainThreadDispatcher | None:
+    dispatcher = getattr(builtins, _DISPATCHER_ATTR, None)
+    return dispatcher
+
+
+def _set_dispatcher(dispatcher: MainThreadDispatcher | None) -> None:
+    if dispatcher is None:
+        with contextlib.suppress(AttributeError):
+            delattr(builtins, _DISPATCHER_ATTR)
+    else:
+        setattr(builtins, _DISPATCHER_ATTR, dispatcher)
 
 
 atexit.register(stop_bridge)

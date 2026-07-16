@@ -1,0 +1,87 @@
+{
+  "attempted": 24,
+  "categories": {
+    "ConnectionResetError": 8,
+    "success": 16
+  },
+  "completed_successes": 16,
+  "listener_closed_after_stop": true,
+  "result_abandoned_is_not_interpreted_as_interrupted": true,
+  "sample_rows": [
+    {
+      "duration_ms": 2.853,
+      "error_code": null,
+      "expected_request_id": "stop-burst-00-92969f85-ddb1-41d7-9f8b-abb0adcef13e",
+      "ok": true,
+      "response_request_id": "stop-burst-00-92969f85-ddb1-41d7-9f8b-abb0adcef13e",
+      "transport_error_type": null,
+      "transport_ok": true
+    },
+    {
+      "duration_ms": 3.279,
+      "error_code": null,
+      "expected_request_id": "stop-burst-01-f9f5d215-05bc-4b39-97b7-8becb0a0d66f",
+      "ok": true,
+      "response_request_id": "stop-burst-01-f9f5d215-05bc-4b39-97b7-8becb0a0d66f",
+      "transport_error_type": null,
+      "transport_ok": true
+    },
+    {
+      "duration_ms": 4.241,
+      "error_code": null,
+      "expected_request_id": "stop-burst-02-a6fadee5-a6f9-4ead-b57e-f2f2b731f5aa",
+      "ok": true,
+      "response_request_id": "stop-burst-02-a6fadee5-a6f9-4ead-b57e-f2f2b731f5aa",
+      "transport_error_type": null,
+      "transport_ok": true
+    },
+    {
+      "duration_ms": 4.081,
+      "error_code": null,
+      "expected_request_id": "stop-burst-03-f215ecdf-c01b-43cf-8baf-85e12d788eaa",
+      "ok": true,
+      "response_request_id": "stop-burst-03-f215ecdf-c01b-43cf-8baf-85e12d788eaa",
+      "transport_error_type": null,
+      "transport_ok": true
+    },
+    {
+      "duration_ms": 4.738,
+      "error_code": null,
+      "expected_request_id": "stop-burst-04-239a16e3-923b-42ab-8c1b-1434d4753e56",
+      "ok": true,
+      "response_request_id": "stop-burst-04-239a16e3-923b-42ab-8c1b-1434d4753e56",
+      "transport_error_type": null,
+      "transport_ok": true
+    },
+    {
+      "duration_ms": 5.428,
+      "error_code": null,
+      "expected_request_id": "stop-burst-05-abfba999-4c23-4848-87a8-e206689a2ca6",
+      "ok": true,
+      "response_request_id": "stop-burst-05-abfba999-4c23-4848-87a8-e206689a2ca6",
+      "transport_error_type": null,
+      "transport_ok": true
+    },
+    {
+      "duration_ms": 6.113,
+      "error_code": null,
+      "expected_request_id": "stop-burst-06-828e0d1a-d2ac-424b-91e3-d2e1b9f33d6e",
+      "ok": true,
+      "response_request_id": "stop-burst-06-828e0d1a-d2ac-424b-91e3-d2e1b9f33d6e",
+      "transport_error_type": null,
+      "transport_ok": true
+    },
+    {
+      "duration_ms": 5.246,
+      "error_code": null,
+      "expected_request_id": "stop-burst-07-19333d77-eeff-45b6-8fec-585d01bde153",
+      "ok": true,
+      "response_request_id": "stop-burst-07-19333d77-eeff-45b6-8fec-585d01bde153",
+      "transport_error_type": null,
+      "transport_ok": true
+    }
+  ],
+  "stop_command_ok": true,
+  "structured_errors": 0,
+  "transport_failures": 8
+}
