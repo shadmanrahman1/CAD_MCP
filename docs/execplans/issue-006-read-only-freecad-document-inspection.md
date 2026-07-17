@@ -27,6 +27,37 @@ transport safely.
 - Milestone: `docs/milestones/main-thread-dispatcher-v0.2.0.md`.
 - No document inspection or mutation API was exposed.
 
+006B - Read-only identity and snapshot schemas: Complete.
+
+- Scope is protocol/schema only.
+- No FreeCAD API calls, bridge RPC methods, dispatcher operations, MCP tools,
+  runtime identity map, database, graph memory, or CAD traversal are included.
+- Schema modules: `identity.py`, `inspection.py`, `dependency_graph.py`,
+  `inspection_errors.py`, and `limits.py`.
+- Milestone: `docs/milestones/read-only-schemas-v0.3.0.md`.
+- Tag: `read-only-schemas-v0.3.0`.
+- Final identity grammar:
+  `doc_`, `obj_`, `snap_`, or `ids_` plus exactly
+  `[A-Za-z0-9_-]{22}`.
+- Frozen dependency edge direction:
+  `source_object_id` is the dependent object, `target_object_id` is the
+  dependency, and `relation` is `depends_on`; for example, `Pad -> Sketch`.
+- Frozen recompute states: `clean`, `pending`, `failed`, and `unknown`.
+- Frozen inspection-error retryability: `NO_ACTIVE_DOCUMENT=true`; all other
+  006B inspection errors are non-retryable.
+- Review results:
+  `docs/reviews/006b-read-only-snapshot-schemas-review-01.md`,
+  `docs/reviews/006b-read-only-snapshot-schemas-focused-review-02.md`,
+  `docs/reviews/006b-read-only-snapshot-schemas-focused-review-03.md`, and
+  `docs/reviews/006b-read-only-snapshot-schemas-focused-review-04.md`.
+- Final verification before freeze:
+  `git diff --check`, `uv run ruff check .`,
+  `uv run ruff format --check .`, `uv run pyright`, and `uv run pytest`
+  passed with 247 tests. `git diff --check` reported CRLF normalization
+  warnings only.
+- Deferred: future cursor shape and response byte-size enforcement remain for
+  traversal/runtime milestones.
+
 ## 2. Current Architecture
 
 The current architecture is intentionally narrow:
@@ -180,6 +211,40 @@ All schemas reject unknown fields and serialize deterministically. The existing
 `RequestEnvelope` and `ResponseEnvelope` remain versioned by protocol `0.1`
 unless a deliberate protocol bump is accepted in review.
 
+006B freezes only the typed language for future read-only inspection. It uses
+strict frozen protocol models with explicit `model_validate` and `model_dump`
+methods, matching the existing bridge protocol style. It does not register or
+route document methods.
+
+006B schema modules:
+
+- `identity.py`: session-scoped `DocumentSessionId`, `ObjectSessionId`,
+  `InspectionSnapshotId`, and `IdentitySessionId`.
+- `inspection.py`: `DocumentSummary`, `ObjectSummary`, `RecomputeSummary`,
+  `PageMetadata`, and `TruncationMetadata`.
+- `dependency_graph.py`: `DependencyNode`, `DependencyEdge`, and
+  `DependencyGraphSummary`.
+- `inspection_errors.py`: stable read-only inspection error codes and response
+  success/error exclusivity helpers.
+- `limits.py`: centralized string, ID, relationship, graph, and response bounds.
+
+Canonical ordering rules:
+
+- Object summaries: `object_id` ascending.
+- Parent, child, dependency, dependent, failed, and pending ID collections:
+  lexicographic ascending, unique.
+- Graph nodes: `object_id` ascending.
+- Graph edges: `(source_object_id, target_object_id, relation)` ascending.
+- Protocol schemas reject duplicate or noncanonical collections instead of
+  silently normalizing adapter output.
+
+Pagination/truncation rule:
+
+- Cursor pagination is not implemented in 006B.
+- `pagination_supported=false` and `next_cursor=null` are required.
+- Safe partial responses use truncation metadata; hard limit failures use
+  `INSPECTION_LIMIT_EXCEEDED`.
+
 ### Document Summary
 
 `DocumentSummary` should include:
@@ -187,17 +252,27 @@ unless a deliberate protocol bump is accepted in review.
 - `schema_version`: e.g. `"document-summary/0.1"`
 - `snapshot_id`: session-scoped snapshot ID
 - `document_id`: session-scoped document ID
-- `freecad_name`: internal FreeCAD document name, documented as local and not
+- `identity_session_id`: session-scoped identity namespace ID
+- `internal_name`: internal FreeCAD document name, documented as local and not
   globally stable
-- `label`: sanitized user-facing label, length-bounded and redacted if it looks
-  like an absolute local path
+- `label`: sanitized user-facing label, length-bounded, Unicode-capable, and
+  rejected if it contains control/bidi characters or an absolute local path
 - `is_active`: boolean
 - `object_count`: non-negative integer
 - `is_modified`: dirty/modified status where observable
-- `recompute_status`: `"clean"`, `"touched"`, `"invalid"`, or `"unknown"`
-- `protocol_version`
+- `recompute_status`: `"clean"`, `"pending"`, `"failed"`, or `"unknown"`
 
 No file path, save path, or document filename is returned in this milestone.
+
+`RecomputeSummary` state combinations are honest and bounded:
+
+- `clean`: no `pending_object_ids` and no `failed_object_ids`.
+- `pending`: `pending_object_ids` may be non-empty; `failed_object_ids` must be
+  empty.
+- `failed`: `failed_object_ids` may be non-empty; `pending_object_ids` may also
+  be non-empty to represent mixed failed/pending state. A failed state with no
+  failed object IDs means document-level or unattributed failure.
+- `unknown`: no exact pending or failed object attribution is claimed.
 
 ### Object Summary
 
@@ -207,57 +282,66 @@ No file path, save path, or document filename is returned in this milestone.
 - `snapshot_id`
 - `document_id`
 - `object_id`: session-scoped object ID
-- `freecad_name`: internal object name, documented as local and not globally
+- `internal_name`: internal object name, documented as local and not globally
   stable
 - `label`: sanitized and length-bounded label
 - `type_id`: sanitized `TypeId`
-- `is_visible`: boolean or `null` when visibility cannot be read safely
+- `visibility`: `"visible"`, `"hidden"`, or `"unknown"` when visibility cannot
+  be read safely
 - `parent_ids`: bounded list of session object IDs
 - `child_ids`: bounded list of session object IDs
-- `inbound_dependency_ids`: bounded list of session object IDs
-- `outbound_dependency_ids`: bounded list of session object IDs
+- `dependency_ids`: bounded list of session object IDs this object depends on
+- `dependent_ids`: bounded list of session object IDs that depend on this object
 - `status`: `"ok"`, `"touched"`, `"invalid"`, `"error"`, or `"unknown"`
 - `has_shape`: boolean or `null`; do not inspect shape geometry
-- `property_categories`: bounded metadata only, such as category names and
-  counts, with no arbitrary property values
+- `property_categories`: optional bounded allowlisted category metadata only,
+  currently `Data` and `View`, with no arbitrary property values
 
 The milestone must not expose unrestricted property values. It must not return
 live FreeCAD objects or raw `repr()` values.
 
 ### Dependency Graph
 
-`DocumentDependencyGraph` should include:
+`DependencyGraphSummary` should include:
 
-- `schema_version`: e.g. `"document-dependency-graph/0.1"`
+- `schema_version`: e.g. `"dependency-graph/0.1"`
 - `snapshot_id`
 - `document_id`
 - `edge_direction`: fixed string `"dependent_to_dependency"`
-- `nodes`: deterministic list of `{object_id, type_id, label}`
-- `edges`: deterministic list of `{from_object_id, to_object_id, kind}`
-- `limits`: applied `max_nodes`, `max_edges`, and `max_payload_bytes`
-- `truncated`: boolean
-- `truncation_reason`: null or stable reason string
-- `next_page_token`: null unless pagination is implemented for the method
+- `nodes`: deterministic list of `{object_id, document_id, type_id, label}`
+- `edges`: deterministic list of
+  `{source_object_id, target_object_id, relation}`
+- `page`: `pagination_supported=false`, `next_cursor=null`, bounded `limit`,
+  and `returned_count`
+- `truncation`: bounded truncation metadata
+- `ordering`: fixed string `"object_id_ascending"`
 
-Edge direction is `dependent -> dependency`: if Pad uses Sketch, the edge is
-`Pad -> Sketch`. Hierarchy is represented separately from dependency edges.
+Edge direction is frozen as `dependent -> dependency`: if Pad uses Sketch, the
+edge is `Pad -> Sketch`. Hierarchy is represented separately from dependency
+edges.
 
 The graph is bounded by maximum nodes, maximum edges, maximum serialized payload,
-and deterministic ordering. The first implementation may prefer truncation over
+and deterministic ordering. 006B does not enforce serialized byte size because
+it does not build live responses; traversal/runtime code must enforce the bridge
+payload ceiling before send. The first implementation may prefer truncation over
 pagination; pagination should be added only if the identity/snapshot model can
 make page tokens honest and stale-safe.
 
 ## 6. Identity Model
 
-Identifiers returned to MCP clients are session-scoped and opaque:
+Identifiers returned to MCP clients are session-scoped and opaque. Each ID uses
+its prefix plus one 22-character base64url-safe ASCII token matching
+`[A-Za-z0-9_-]{22}`:
 
-- Documents: `doc_<uuid-or-nonce>`
-- Objects: `obj_<uuid-or-nonce>`
-- Snapshots: `snap_<monotonic-sequence>_<nonce>`
+- Documents: `doc_<22-character-token>`
+- Objects: `obj_<22-character-token>`
+- Snapshots: `snap_<22-character-token>`
+- Identity sessions: `ids_<22-character-token>`
 
-They are generated by an in-memory identity registry owned by the active bridge
-session. They are not stable across FreeCAD restart, bridge restart, document
-close/reopen, file save/open, or future database resets.
+They will be generated by a future in-memory identity registry owned by the
+active bridge session. 006B implements only the syntax and lifecycle contract.
+IDs are not stable across FreeCAD restart, bridge restart, document close/reopen,
+file save/open, or future database resets.
 
 Internal resolution:
 
@@ -280,8 +364,21 @@ Staleness:
 - Identity mappings live only in memory for now. No graph memory or database is
   introduced.
 
-Raw object names, `Face3`, `Edge7`, Python memory addresses, and FreeCAD object
-`repr()` values must not be described as globally stable identifiers.
+Raw object names, `Fusion`, `Body`, `Sketch`, `Pad`, `Face3`, `Edge7`, Python
+memory addresses, UUID strings, and FreeCAD object `repr()` values must not be
+accepted or described as globally stable identifiers.
+
+006B identity lifecycle contract:
+
+| Event | Identity result |
+| --- | --- |
+| Label changes | Same object ID within the active session. |
+| Internal FreeCAD name remains | Same object ID within the active session. |
+| Document closes | All document/object IDs for that document become stale. |
+| Same file reopens | New document and object IDs. |
+| Bridge restarts | New identity session. |
+| Object deleted later | Object ID becomes stale. |
+| Snapshot created | New snapshot ID. |
 
 ## 7. API/Tool Surface
 
@@ -322,21 +419,22 @@ Stable errors to add or map:
 
 | Error | Retryable | Meaning |
 | --- | --- | --- |
-| `NO_ACTIVE_DOCUMENT` | false | No active FreeCAD document exists. |
-| `DOCUMENT_CLOSED_DURING_INSPECTION` | true | The target document closed while a snapshot was being collected. |
+| `NO_ACTIVE_DOCUMENT` | true | No active FreeCAD document exists; a later active-document discovery may succeed. |
+| `DOCUMENT_NOT_FOUND` | false | The requested document ID does not resolve in the active identity session. |
+| `DOCUMENT_CLOSED` | false | The requested document identity is closed or stale; retrying the same ID will not make it valid. |
 | `OBJECT_NOT_FOUND` | false | The requested object does not exist in the target document. |
+| `STALE_DOCUMENT_ID` | false | The session-scoped document ID no longer resolves to the same live document. |
 | `STALE_OBJECT_ID` | false | The session-scoped object ID no longer resolves to the same live object. |
-| `DISPATCHER_UNAVAILABLE` | true | Bridge is reachable but no GUI dispatcher is running. |
-| `DISPATCHER_TIMEOUT` | true | Request exceeded the dispatcher deadline. |
-| `FREECAD_SHUTDOWN_IN_PROGRESS` | true | FreeCAD or the bridge is shutting down. |
-| `OBJECT_COUNT_LIMIT_EXCEEDED` | false | The document exceeds the configured object limit for this method. |
-| `RESPONSE_TRUNCATED` | false | Result was intentionally truncated to preserve limits. |
-| `FREECAD_INTERNAL_ERROR` | false | A sanitized FreeCAD exception occurred. |
-| `FREECAD_BRIDGE_MALFORMED_RESPONSE` | true | MCP-side client received malformed bridge data. |
+| `STALE_SNAPSHOT_ID` | false | The session-scoped snapshot ID no longer resolves in the active identity session. |
+| `INSPECTION_LIMIT_EXCEEDED` | false | The request cannot be satisfied within inspection limits unless changed. |
+| `FREECAD_INSPECTION_FAILED` | false | A sanitized FreeCAD inspection failure occurred. |
 
 Existing errors such as `AUTHENTICATION_FAILED`, `INVALID_REQUEST`,
 `METHOD_NOT_FOUND`, `FORBIDDEN_METHOD`, `PAYLOAD_TOO_LARGE`, `BRIDGE_BUSY`, and
-`INTERNAL_ERROR` remain valid. Error messages must be short and sanitized.
+`INTERNAL_ERROR` remain valid. Dispatcher-specific errors such as dispatcher
+unavailability, timeout, and shutdown should reuse the existing dispatcher or
+bridge taxonomy rather than being duplicated as inspection errors. Inspection
+errors expose stable `message_code` values, not raw exception messages.
 
 ## 9. Security and Payload Limits
 
@@ -344,8 +442,10 @@ Planned limits:
 
 - Maximum request payload: keep existing `MAX_PAYLOAD_BYTES` unless a protocol
   review changes it.
-- Maximum response payload: same bridge payload ceiling, enforced before send
-  where practical.
+- Maximum response payload: same bridge payload ceiling, enforced by future
+  traversal/runtime code before send. 006B schema construction alone does not
+  guarantee every maximum-valid object is bridge-sendable.
+- Maximum document object count summary scalar: default 1,000,000.
 - Maximum object summaries per response: default 500.
 - Maximum dependency nodes per graph: default 500.
 - Maximum dependency edges per graph: default 2,000.
@@ -361,9 +461,12 @@ Safety rules:
 - Sanitized labels, names, category names, and error messages.
 - No arbitrary attribute traversal.
 - Allowlisted FreeCAD API reads only.
-- Explicit cycle detection for dependency graphs.
+- Dependency graph self-edge rejection; general dependency cycles may be
+  represented when FreeCAD documents contain them.
 - Truncation metadata for pathological or large documents.
-- No document paths or save paths. Redact labels that are absolute local paths.
+- No document paths or save paths. Reject schema text that contains absolute
+  local paths; ordinary slash-containing labels such as `Motor/Bracket` remain
+  valid.
 - No raw geometry, BREP, mesh data, screenshots, or file exports.
 - No mutation-capable FreeCAD calls, including intentional recompute.
 
@@ -571,8 +674,10 @@ Planning and docs:
 
 Protocol:
 
-- `packages/protocol/opencad_protocol/document.py`
 - `packages/protocol/opencad_protocol/identity.py`
+- `packages/protocol/opencad_protocol/inspection.py`
+- `packages/protocol/opencad_protocol/dependency_graph.py`
+- `packages/protocol/opencad_protocol/inspection_errors.py`
 - `packages/protocol/opencad_protocol/limits.py`
 - `packages/protocol/opencad_protocol/errors.py`
 
@@ -594,6 +699,9 @@ Adapter and MCP:
 Tests and evidence:
 
 - `tests/test_dispatcher.py`
+- `tests/test_inspection_identity.py`
+- `tests/test_inspection_schemas.py`
+- `tests/test_dependency_graph_schemas.py`
 - `tests/test_document_protocol.py`
 - `tests/test_readonly_adapter_fake.py`
 - `tests/test_document_tools.py`
@@ -610,10 +718,14 @@ should not be rewritten to hide regressions.
 - Add dispatcher lifecycle only.
 - Prove Qt queued dispatch in real FreeCAD.
 - No document inspection methods exposed yet.
+- Status: Complete in `main-thread-dispatcher-v0.2.0`.
 
 006B - Read-only identity and snapshot schemas
 
 - Add strict protocol schemas, ID validation, limits, and fake identity tests.
+- Status: Complete in `read-only-schemas-v0.3.0`.
+- No FreeCAD traversal, bridge RPC, dispatcher operation, or MCP tool belongs in
+  this sub-milestone.
 
 006C - Active document inspection
 
@@ -627,7 +739,7 @@ should not be rewritten to hide regressions.
 
 006E - Dependency graph summary
 
-- Add deterministic bounded graph, cycle protection, edge direction tests, and
+- Add deterministic bounded graph, self-edge protection, edge direction tests, and
   truncation metadata.
 
 006F - MCP tool exposure

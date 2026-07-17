@@ -1,5 +1,13 @@
 """Versioned OpenCAD Forge bridge protocol schemas."""
 
+from opencad_protocol.dependency_graph import (
+    DEPENDENCY_RELATION,
+    EDGE_DIRECTION_DEPENDENT_TO_DEPENDENCY,
+    GRAPH_ORDERING_OBJECT_ID_ASCENDING,
+    DependencyEdge,
+    DependencyGraphSummary,
+    DependencyNode,
+)
 from opencad_protocol.dispatcher import (
     DISPATCHER_PROBE_METHOD,
     DISPATCHER_PROTOCOL_VERSION,
@@ -12,20 +20,64 @@ from opencad_protocol.handshake import (
     ConnectedConnectionStatus,
     DisconnectedConnectionStatus,
 )
+from opencad_protocol.identity import (
+    DocumentSessionId,
+    IdentitySessionId,
+    InspectionSnapshotId,
+    ObjectSessionId,
+)
+from opencad_protocol.inspection import (
+    DocumentSummary,
+    ObjectStatus,
+    ObjectSummary,
+    PageMetadata,
+    RecomputeStatus,
+    RecomputeSummary,
+    TruncationMetadata,
+    VisibilityStatus,
+)
+from opencad_protocol.inspection_errors import (
+    InspectionErrorCode,
+    InspectionErrorDetails,
+    InspectionResultEnvelope,
+    inspection_error,
+)
 from opencad_protocol.validation import ProtocolValidationError
 from opencad_protocol.version import BRIDGE_VERSION, PROTOCOL_VERSION
 
 __all__ = [
     "BRIDGE_VERSION",
+    "DEPENDENCY_RELATION",
     "DISPATCHER_PROBE_METHOD",
     "DISPATCHER_PROTOCOL_VERSION",
+    "EDGE_DIRECTION_DEPENDENT_TO_DEPENDENCY",
+    "GRAPH_ORDERING_OBJECT_ID_ASCENDING",
     "PROTOCOL_VERSION",
     "BridgeErrorCode",
     "BridgeHandshakeResult",
     "ConnectedConnectionStatus",
+    "DependencyEdge",
+    "DependencyGraphSummary",
+    "DependencyNode",
     "DisconnectedConnectionStatus",
+    "DocumentSessionId",
+    "DocumentSummary",
     "DispatcherProbeRequest",
     "DispatcherProbeResult",
     "ErrorDetails",
+    "IdentitySessionId",
+    "InspectionErrorCode",
+    "InspectionErrorDetails",
+    "InspectionResultEnvelope",
+    "InspectionSnapshotId",
+    "ObjectSessionId",
+    "ObjectStatus",
+    "ObjectSummary",
+    "PageMetadata",
     "ProtocolValidationError",
+    "RecomputeStatus",
+    "RecomputeSummary",
+    "TruncationMetadata",
+    "VisibilityStatus",
+    "inspection_error",
 ]
