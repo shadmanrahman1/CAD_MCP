@@ -1,0 +1,16 @@
+{
+  "evidence_status": "PASS",
+  "fixture": "non_mutation_before",
+  "operation": "document.get_active",
+  "result": {
+    "active_document_same": true,
+    "active_workbench": "OpenCADBridgeWorkbench",
+    "internal_name": "OpenCAD006CSmoke",
+    "is_modified": true,
+    "label": "OpenCAD 006C Renamed",
+    "object_count": 1,
+    "recompute_state": "not_observable",
+    "selection_count": 0,
+    "undo_transaction_state": "not_observable"
+  }
+}

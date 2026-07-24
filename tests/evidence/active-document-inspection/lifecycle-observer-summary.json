@@ -1,0 +1,20 @@
+{
+  "evidence_status": "PASS",
+  "fixture": "document_lifecycle_observer",
+  "result": {
+    "after_reopen_document_id": "doc_LyQMfVipsY8mDuOxdzvKzQ",
+    "before_close_document_id": "doc_tYvHpj4jZOXPBsmgTYn7eA",
+    "close_callback_marked_closed": true,
+    "close_callback_on_gui_thread": true,
+    "close_callback_same_proxy": true,
+    "document_id_changed_after_reopen": true,
+    "identity_reference_mode": "observer_backed_strong",
+    "lifecycle_records_after_close": 1,
+    "live_set_uses_active_proxy": true,
+    "observer_attached_at_start": true,
+    "observer_detached_at_stop": true,
+    "old_weak_reference_still_resolves": false,
+    "same_proxy_reused_after_reopen": false,
+    "weak_reference_supported": false
+  }
+}

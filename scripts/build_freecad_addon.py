@@ -18,7 +18,10 @@ ADDON_FILES = (
     "README.md",
     "bridge_server.py",
     "commands.py",
+    "document_lifecycle.py",
     "gui_dispatcher.py",
+    "identity_session.py",
+    "readonly_adapter.py",
     "version.py",
 )
 

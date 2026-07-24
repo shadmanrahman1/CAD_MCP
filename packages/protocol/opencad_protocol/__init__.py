@@ -14,6 +14,7 @@ from opencad_protocol.dispatcher import (
     DispatcherProbeRequest,
     DispatcherProbeResult,
 )
+from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD, DocumentGetActiveRequest
 from opencad_protocol.errors import BridgeErrorCode, ErrorDetails
 from opencad_protocol.handshake import (
     BridgeHandshakeResult,
@@ -50,6 +51,7 @@ __all__ = [
     "DEPENDENCY_RELATION",
     "DISPATCHER_PROBE_METHOD",
     "DISPATCHER_PROTOCOL_VERSION",
+    "DOCUMENT_GET_ACTIVE_METHOD",
     "EDGE_DIRECTION_DEPENDENT_TO_DEPENDENCY",
     "GRAPH_ORDERING_OBJECT_ID_ASCENDING",
     "PROTOCOL_VERSION",
@@ -61,6 +63,7 @@ __all__ = [
     "DependencyNode",
     "DisconnectedConnectionStatus",
     "DocumentSessionId",
+    "DocumentGetActiveRequest",
     "DocumentSummary",
     "DispatcherProbeRequest",
     "DispatcherProbeResult",

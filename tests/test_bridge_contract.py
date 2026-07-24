@@ -334,6 +334,20 @@ def test_unregistered_method_rejected() -> None:
     assert response.error.code == BridgeErrorCode.METHOD_NOT_FOUND
 
 
+@pytest.mark.parametrize("method", ([], {}))
+def test_container_valued_method_returns_structured_invalid_request(method: object) -> None:
+    payload = request_payload()
+    payload["method"] = method
+
+    with RunningBridge() as bridge:
+        response = ResponseEnvelope.model_validate(raw_rpc(bridge.port, payload))
+
+    assert response.ok is False
+    assert response.request_id == "unknown"
+    assert response.error is not None
+    assert response.error.code == BridgeErrorCode.INVALID_REQUEST
+
+
 def test_no_arbitrary_python_method() -> None:
     with RunningBridge() as bridge:
         response = ResponseEnvelope.model_validate(

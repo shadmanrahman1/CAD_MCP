@@ -28,7 +28,13 @@ try:
         BridgeServerConfig,
         OpenCADBridgeServer,
     )
-    from .gui_dispatcher import MainThreadDispatcher, create_qt_dispatcher
+    from .document_lifecycle import (
+        DocumentLifecycleTracker,
+        FreeCADDocumentObserverBinding,
+    )
+    from .gui_dispatcher import DispatchOperation, MainThreadDispatcher, create_qt_dispatcher
+    from .identity_session import IdentitySession
+    from .readonly_adapter import create_document_get_active_operation
 except ImportError:  # Staged FreeCAD add-on imports modules from its root directory.
     from bridge_server import (  # type: ignore
         DEFAULT_BRIDGE_HOST,
@@ -36,8 +42,19 @@ except ImportError:  # Staged FreeCAD add-on imports modules from its root direc
         BridgeServerConfig,
         OpenCADBridgeServer,
     )
-    from gui_dispatcher import MainThreadDispatcher, create_qt_dispatcher  # type: ignore
+    from document_lifecycle import (  # type: ignore
+        DocumentLifecycleTracker,
+        FreeCADDocumentObserverBinding,
+    )
+    from gui_dispatcher import (  # type: ignore
+        DispatchOperation,
+        MainThreadDispatcher,
+        create_qt_dispatcher,
+    )
+    from identity_session import IdentitySession  # type: ignore
+    from readonly_adapter import create_document_get_active_operation  # type: ignore
 
+from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD
 from opencad_protocol.handshake import BridgeHandshakeResult
 from opencad_protocol.validation import ProtocolValidationError
 from opencad_protocol.version import BRIDGE_VERSION, PROTOCOL_VERSION
@@ -45,6 +62,8 @@ from opencad_protocol.version import BRIDGE_VERSION, PROTOCOL_VERSION
 _SERVER: OpenCADBridgeServer | None = None
 _STATE_ATTR = "_opencad_bridge_server"
 _DISPATCHER_ATTR = "_opencad_bridge_dispatcher"
+_IDENTITY_ATTR = "_opencad_bridge_identity_session"
+_LIFECYCLE_ATTR = "_opencad_bridge_document_lifecycle_binding"
 _REGISTERED_ATTR = "_opencad_bridge_registered_commands"
 
 
@@ -56,6 +75,41 @@ class CommandResult:
 
 class RuntimeUnavailableError(RuntimeError):
     """Raised when a real FreeCAD runtime cannot be confirmed."""
+
+
+def _create_gui_modified_state_reader(
+    freecad_gui_module: Any | None,
+) -> Callable[[Any], bool] | None:
+    if freecad_gui_module is None:
+        return None
+
+    def read_modified_state(_document: Any) -> bool:
+        from PySide import QtWidgets  # type: ignore
+
+        active_gui_document = freecad_gui_module.activeDocument()
+        if active_gui_document is None or active_gui_document.Document is not _document:
+            raise RuntimeError("FreeCAD active GUI document does not match")
+        active_view = active_gui_document.activeView()
+        graphics_view = active_view.graphicsView()
+
+        main_window = freecad_gui_module.getMainWindow()
+        mdi_areas = main_window.findChildren(QtWidgets.QMdiArea)
+        if len(mdi_areas) != 1:
+            raise RuntimeError("FreeCAD MDI area is unavailable")
+        active_window = mdi_areas[0].activeSubWindow()
+        if active_window is None:
+            raise RuntimeError("FreeCAD active document window is unavailable")
+        active_widget = active_window.widget()
+        if active_widget is None or not (
+            active_widget is graphics_view or active_widget.isAncestorOf(graphics_view)
+        ):
+            raise RuntimeError("FreeCAD active document view does not match")
+        value = active_window.isWindowModified()
+        if not isinstance(value, bool):
+            raise RuntimeError("FreeCAD modified state is unavailable")
+        return value
+
+    return read_modified_state
 
 
 def collect_runtime_snapshot(
@@ -101,12 +155,27 @@ def start_bridge_from_environment(
     *,
     freecad_module: Any | None = None,
     part_module: Any | None = None,
-    dispatcher_factory: Callable[[], MainThreadDispatcher] | None = None,
+    dispatcher_factory: (
+        Callable[[dict[str, DispatchOperation]], MainThreadDispatcher] | None
+    ) = None,
 ) -> CommandResult:
     global _SERVER
 
     if _get_server() is not None:
         return CommandResult(ok=True, message="OpenCAD bridge is already running.")
+
+    stale_dispatcher = _get_dispatcher()
+    if stale_dispatcher is not None:
+        _set_dispatcher(None)
+        stale_dispatcher.stop()
+    stale_lifecycle_binding = _get_lifecycle_binding()
+    if stale_lifecycle_binding is not None:
+        _set_lifecycle_binding(None)
+        stale_lifecycle_binding.detach()
+    stale_identity_session = _get_identity_session()
+    if stale_identity_session is not None:
+        _set_identity_session(None)
+        stale_identity_session.clear()
 
     token = os.environ.get("OPENCAD_BRIDGE_TOKEN", "").strip()
     if not token:
@@ -115,6 +184,8 @@ def start_bridge_from_environment(
     host = os.environ.get("OPENCAD_BRIDGE_HOST", DEFAULT_BRIDGE_HOST)
     server: OpenCADBridgeServer | None = None
     dispatcher: MainThreadDispatcher | None = None
+    identity_session: IdentitySession | None = None
+    lifecycle_binding: FreeCADDocumentObserverBinding | None = None
     try:
         port = int(os.environ.get("OPENCAD_BRIDGE_PORT", str(DEFAULT_BRIDGE_PORT)))
         config = BridgeServerConfig(host=host, port=port, session_token=token)
@@ -123,10 +194,28 @@ def start_bridge_from_environment(
             freecad_module=freecad_module,
             part_module=part_module,
         )
+        freecad_runtime = freecad_module if freecad_module is not None else FreeCAD
+        if freecad_runtime is None:
+            raise RuntimeUnavailableError("A valid FreeCAD runtime was not confirmed.")
+        lifecycle_tracker = DocumentLifecycleTracker()
+        lifecycle_binding = FreeCADDocumentObserverBinding(
+            freecad_runtime,
+            lifecycle_tracker,
+        )
+        lifecycle_binding.attach()
+        identity_session = IdentitySession(lifecycle_tracker=lifecycle_tracker)
+        modified_state_reader = _create_gui_modified_state_reader(FreeCADGui)
+        operations = {
+            DOCUMENT_GET_ACTIVE_METHOD: create_document_get_active_operation(
+                freecad_runtime,
+                identity_session,
+                modified_state_reader,
+            )
+        }
         if dispatcher_factory is not None:
-            dispatcher = dispatcher_factory()
+            dispatcher = dispatcher_factory(operations)
         elif FreeCADGui is not None:
-            dispatcher = create_qt_dispatcher()
+            dispatcher = create_qt_dispatcher(operations=operations)
         server = OpenCADBridgeServer(config, runtime_snapshot=snapshot, dispatcher=dispatcher)
         server.start()
     except RuntimeUnavailableError as exc:
@@ -138,6 +227,10 @@ def start_bridge_from_environment(
         if dispatcher is not None:
             with contextlib.suppress(Exception):
                 dispatcher.stop()
+        if identity_session is not None:
+            identity_session.clear()
+        if lifecycle_binding is not None:
+            lifecycle_binding.detach()
         return CommandResult(ok=False, message=str(exc))
     except Exception:
         if server is not None:
@@ -146,8 +239,14 @@ def start_bridge_from_environment(
         if dispatcher is not None:
             with contextlib.suppress(Exception):
                 dispatcher.stop()
+        if identity_session is not None:
+            identity_session.clear()
+        if lifecycle_binding is not None:
+            lifecycle_binding.detach()
         return CommandResult(ok=False, message="OpenCAD bridge could not start.")
 
+    _set_lifecycle_binding(lifecycle_binding)
+    _set_identity_session(identity_session)
     _set_dispatcher(dispatcher)
     _set_server(server)
     return CommandResult(
@@ -161,17 +260,31 @@ def stop_bridge() -> CommandResult:
 
     server = _get_server()
     dispatcher = _get_dispatcher()
-    if server is None:
-        if dispatcher is not None:
-            _set_dispatcher(None)
-            dispatcher.stop()
-        return CommandResult(ok=True, message="OpenCAD bridge is not running.")
-
+    identity_session = _get_identity_session()
+    lifecycle_binding = _get_lifecycle_binding()
     _set_server(None)
     _set_dispatcher(None)
-    if dispatcher is not None:
-        dispatcher.stop()
-    server.stop()
+    _set_identity_session(None)
+    _set_lifecycle_binding(None)
+
+    cleanup_failed = False
+    for cleanup in (
+        dispatcher.stop if dispatcher is not None else None,
+        server.stop if server is not None else None,
+        lifecycle_binding.detach if lifecycle_binding is not None else None,
+        identity_session.clear if identity_session is not None else None,
+    ):
+        if cleanup is None:
+            continue
+        try:
+            cleanup()
+        except Exception:
+            cleanup_failed = True
+
+    if cleanup_failed:
+        return CommandResult(ok=False, message="OpenCAD bridge cleanup failed.")
+    if server is None:
+        return CommandResult(ok=True, message="OpenCAD bridge is not running.")
     return CommandResult(ok=True, message="OpenCAD bridge stopped.")
 
 
@@ -257,6 +370,32 @@ def _set_dispatcher(dispatcher: MainThreadDispatcher | None) -> None:
             delattr(builtins, _DISPATCHER_ATTR)
     else:
         setattr(builtins, _DISPATCHER_ATTR, dispatcher)
+
+
+def _get_identity_session() -> IdentitySession | None:
+    identity_session = getattr(builtins, _IDENTITY_ATTR, None)
+    return identity_session
+
+
+def _set_identity_session(identity_session: IdentitySession | None) -> None:
+    if identity_session is None:
+        with contextlib.suppress(AttributeError):
+            delattr(builtins, _IDENTITY_ATTR)
+    else:
+        setattr(builtins, _IDENTITY_ATTR, identity_session)
+
+
+def _get_lifecycle_binding() -> FreeCADDocumentObserverBinding | None:
+    binding = getattr(builtins, _LIFECYCLE_ATTR, None)
+    return binding
+
+
+def _set_lifecycle_binding(binding: FreeCADDocumentObserverBinding | None) -> None:
+    if binding is None:
+        with contextlib.suppress(AttributeError):
+            delattr(builtins, _LIFECYCLE_ATTR)
+    else:
+        setattr(builtins, _LIFECYCLE_ATTR, binding)
 
 
 atexit.register(stop_bridge)

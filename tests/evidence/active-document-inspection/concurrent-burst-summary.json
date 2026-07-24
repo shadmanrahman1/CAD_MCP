@@ -1,0 +1,20 @@
+{
+  "evidence_status": "PASS",
+  "fixture": "concurrent_burst",
+  "operation": "document.get_active",
+  "result": {
+    "caller_count": 8,
+    "controller_errors": [],
+    "document_ids": [
+      "doc_Yng-0S16FHFc4qbVcBYcjw"
+    ],
+    "error_codes": [],
+    "identity_session_ids": [
+      "ids_P-OxHxSubpvF0ctiLTp30w"
+    ],
+    "request_count": 8,
+    "request_id_match_count": 8,
+    "success_count": 8,
+    "unique_snapshot_count": 8
+  }
+}

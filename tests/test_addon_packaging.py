@@ -22,7 +22,11 @@ def test_staged_addon_imports_without_repo_pythonpath(tmp_path) -> None:
 
     assert (addon_dir / "bridge_server.py").exists()
     assert (addon_dir / "commands.py").exists()
+    assert (addon_dir / "document_lifecycle.py").exists()
     assert (addon_dir / "gui_dispatcher.py").exists()
+    assert (addon_dir / "identity_session.py").exists()
+    assert (addon_dir / "readonly_adapter.py").exists()
+    assert (addon_dir / "opencad_protocol" / "document.py").exists()
     assert (addon_dir / "opencad_protocol").is_dir()
     assert not (addon_dir / "opencad_freecad_adapter").exists()
 
@@ -31,7 +35,12 @@ import sys
 assert all('packages' not in path for path in sys.path)
 import OpenCADBridge.bridge_server as bridge_server
 import OpenCADBridge.commands
+import OpenCADBridge.document_lifecycle
+import OpenCADBridge.identity_session
+import OpenCADBridge.readonly_adapter
+import opencad_protocol.document as document_protocol
 assert bridge_server.DEFAULT_BRIDGE_HOST == '127.0.0.1'
+assert document_protocol.DOCUMENT_GET_ACTIVE_METHOD == 'document.get_active'
 assert 'opencad_freecad_adapter' not in sys.modules
 """
     env = os.environ.copy()
@@ -205,6 +214,10 @@ assert workbench.menus == [("OpenCAD", ["OpenCAD_StartBridge", "OpenCAD_StopBrid
 assert workbench.toolbars == [("OpenCAD", ["OpenCAD_StartBridge", "OpenCAD_StopBridge"])]
 assert "opencad_freecad_adapter" not in sys.modules
 assert "commands" in sys.modules
+assert "document_lifecycle" in sys.modules
+assert "identity_session" in sys.modules
+assert "readonly_adapter" in sys.modules
+assert "opencad_protocol.document" in sys.modules
 """
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)

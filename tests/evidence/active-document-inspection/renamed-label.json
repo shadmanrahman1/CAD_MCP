@@ -1,0 +1,28 @@
+{
+  "evidence_status": "PASS",
+  "fixture": "renamed_label",
+  "operation": "document.get_active",
+  "response": {
+    "error": null,
+    "ok": true,
+    "protocol_version": "0.1",
+    "request_id": "006c-renamed-label",
+    "result": {
+      "document_id": "doc_Yng-0S16FHFc4qbVcBYcjw",
+      "identity_session_id": "ids_P-OxHxSubpvF0ctiLTp30w",
+      "internal_name": "OpenCAD006CSmoke",
+      "is_active": true,
+      "is_modified": true,
+      "label": "OpenCAD 006C Renamed",
+      "object_count": 1,
+      "recompute_status": {
+        "failed_object_ids": [],
+        "message_code": "RECOMPUTE_STATUS_UNAVAILABLE",
+        "pending_object_ids": [],
+        "status": "unknown"
+      },
+      "schema_version": "document-summary/0.1",
+      "snapshot_id": "snap_n03I6IM1LBhi_YX5ckFSyg"
+    }
+  }
+}

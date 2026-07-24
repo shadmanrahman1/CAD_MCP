@@ -1,0 +1,33 @@
+{
+  "evidence_status": "PASS",
+  "fixture": "active_document_switch",
+  "operation": "document.get_active",
+  "result": {
+    "before_switch": {
+      "document_id": "doc_WKQQltOb-FJG5s3-19kKKg",
+      "identity_session_id": "ids_P-OxHxSubpvF0ctiLTp30w",
+      "internal_name": "SwitchA",
+      "is_active": true,
+      "is_modified": false,
+      "label": "SwitchA",
+      "object_count": 0,
+      "schema_version": "document-summary/0.1",
+      "snapshot_id": "snap__aVo3Tb_hpYJRr2cUyR3CQ"
+    },
+    "after_switch": {
+      "document_id": "doc_YtxxughJcCMS1pow4yOkXA",
+      "identity_session_id": "ids_P-OxHxSubpvF0ctiLTp30w",
+      "internal_name": "SwitchB",
+      "is_active": true,
+      "is_modified": false,
+      "label": "SwitchB",
+      "object_count": 0,
+      "schema_version": "document-summary/0.1",
+      "snapshot_id": "snap_KsvqUzaKSsVh_4OiES8UaQ"
+    },
+    "near_capture_timing": {
+      "reason": "GUI-thread serialization prevents deterministic mid-capture switching.",
+      "status": "not_reproduced"
+    }
+  }
+}

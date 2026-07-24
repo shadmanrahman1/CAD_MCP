@@ -1,0 +1,19 @@
+{
+  "evidence_status": "PASS",
+  "fixture": "repeated_100",
+  "operation": "document.get_active",
+  "result": {
+    "controller_errors": [],
+    "document_ids": [
+      "doc_Yng-0S16FHFc4qbVcBYcjw"
+    ],
+    "error_codes": [],
+    "identity_session_ids": [
+      "ids_P-OxHxSubpvF0ctiLTp30w"
+    ],
+    "request_count": 100,
+    "request_id_match_count": 100,
+    "success_count": 100,
+    "unique_snapshot_count": 100
+  }
+}

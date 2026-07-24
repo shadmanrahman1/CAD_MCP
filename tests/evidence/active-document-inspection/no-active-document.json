@@ -1,0 +1,17 @@
+{
+  "evidence_status": "PASS",
+  "fixture": "no_active_document",
+  "operation": "document.get_active",
+  "response": {
+    "error": {
+      "code": "NO_ACTIVE_DOCUMENT",
+      "message_code": "no_active_document",
+      "retryable": true,
+      "schema_version": "inspection-error/0.1"
+    },
+    "ok": false,
+    "protocol_version": "0.1",
+    "request_id": "006c-no-active-document",
+    "result": null
+  }
+}

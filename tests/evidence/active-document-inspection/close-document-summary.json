@@ -1,0 +1,23 @@
+{
+  "evidence_status": "PASS",
+  "fixture": "close_document",
+  "operation": "document.get_active",
+  "result": {
+    "close_before_request": {
+      "error": {
+        "code": "NO_ACTIVE_DOCUMENT",
+        "message_code": "no_active_document",
+        "retryable": true,
+        "schema_version": "inspection-error/0.1"
+      },
+      "ok": false,
+      "protocol_version": "0.1",
+      "request_id": "006c-close-before-request",
+      "result": null
+    },
+    "close_during_capture": {
+      "reason": "The bounded capture is one serialized GUI-thread operation.",
+      "status": "not_reproduced"
+    }
+  }
+}

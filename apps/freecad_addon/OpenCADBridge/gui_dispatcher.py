@@ -19,6 +19,7 @@ from opencad_protocol.dispatcher import (
     DispatcherProbeRequest,
     DispatcherProbeResult,
 )
+from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD, DocumentGetActiveRequest
 from opencad_protocol.errors import BridgeErrorCode, ErrorDetails
 from opencad_protocol.validation import ProtocolValidationError
 
@@ -474,6 +475,7 @@ class MainThreadDispatcher:
 def create_qt_dispatcher(
     *,
     queue_capacity: int = DEFAULT_DISPATCH_QUEUE_CAPACITY,
+    operations: dict[str, DispatchOperation] | None = None,
 ) -> MainThreadDispatcher:
     """Create a dispatcher backed by a PySide queued signal on the GUI thread."""
 
@@ -488,7 +490,10 @@ def create_qt_dispatcher(
     if QtCore.QThread.currentThread() != gui_thread:
         raise RuntimeError("dispatcher must be created on the FreeCAD GUI thread")
 
-    dispatcher = MainThreadDispatcher(queue_capacity=queue_capacity)
+    dispatcher = MainThreadDispatcher(
+        queue_capacity=queue_capacity,
+        operations=operations,
+    )
 
     class _DispatchObject(QtCore.QObject):  # type: ignore[misc]
         wake = QtCore.Signal()
@@ -594,3 +599,5 @@ def _freecad_shutting_down_error() -> ErrorDetails:
 def _validate_dispatch_payload(operation: str, payload: dict[str, Any]) -> None:
     if operation == DISPATCHER_PROBE_METHOD:
         DispatcherProbeRequest.model_validate(payload)
+    elif operation == DOCUMENT_GET_ACTIVE_METHOD:
+        DocumentGetActiveRequest.model_validate(payload)

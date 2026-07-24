@@ -1,0 +1,26 @@
+{
+  "evidence_status": "PASS",
+  "fixture": "bridge_restart_identity",
+  "operation": "document.get_active",
+  "result": {
+    "before": {
+      "document_id": "doc_YtxxughJcCMS1pow4yOkXA",
+      "identity_session_id": "ids_P-OxHxSubpvF0ctiLTp30w",
+      "snapshot_id": "snap_KsvqUzaKSsVh_4OiES8UaQ"
+    },
+    "after": {
+      "document_id": "doc_NNWoOWQ-90x4tyhqvTeMsw",
+      "identity_session_id": "ids_ZZU7IjzvLjpALzFMM8lKaw",
+      "snapshot_id": "snap_O3VolFlV6yfxqR_-uPmaXQ"
+    },
+    "dispatcher_generation_changed": true,
+    "document_id_changed": true,
+    "identity_session_id_changed": true,
+    "listener_closed_after_stop": true,
+    "new_observer_binding_attached": true,
+    "old_observer_binding_detached": true,
+    "restart_ok": true,
+    "snapshot_id_changed": true,
+    "stop_ok": true
+  }
+}

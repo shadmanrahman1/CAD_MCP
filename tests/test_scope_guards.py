@@ -19,3 +19,32 @@ def test_handshake_milestone_does_not_include_forbidden_runtime_tools() -> None:
     for marker in forbidden:
         assert marker not in combined
     assert not Path("apps/freecad_addon/OpenCADBridge/command_queue.py").exists()
+
+
+def test_006c_exposes_only_internal_read_only_active_document_inspection() -> None:
+    mcp_server = Path("apps/mcp_server/opencad_mcp/server.py").read_text(encoding="utf-8")
+    bridge_server = Path("apps/freecad_addon/OpenCADBridge/bridge_server.py").read_text(
+        encoding="utf-8"
+    )
+    document_protocol = Path("packages/protocol/opencad_protocol/document.py").read_text(
+        encoding="utf-8"
+    )
+    adapter = Path("apps/freecad_addon/OpenCADBridge/readonly_adapter.py").read_text(
+        encoding="utf-8"
+    )
+
+    assert "document.get_active" not in mcp_server
+    assert "document.get_active" in document_protocol
+    assert "DOCUMENT_GET_ACTIVE_METHOD" in bridge_server
+    assert "list_objects" not in bridge_server
+    assert "ObjectSummary" not in adapter
+    assert ".recompute(" not in adapter
+    for marker in (
+        "saveAs(",
+        "saveCopy(",
+        "openDocument(",
+        "closeDocument(",
+        "export(",
+        "execute_python",
+    ):
+        assert marker not in adapter

@@ -20,6 +20,7 @@ from opencad_protocol.dispatcher import (
     DispatcherProbeRequest,
     DispatcherProbeResult,
 )
+from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD, DocumentGetActiveRequest
 from opencad_protocol.envelope import RequestEnvelope, ResponseEnvelope
 from opencad_protocol.errors import (
     BridgeErrorCode,
@@ -28,6 +29,13 @@ from opencad_protocol.errors import (
     timeout_error,
 )
 from opencad_protocol.handshake import BridgeHandshakeResult
+from opencad_protocol.inspection import DocumentSummary
+from opencad_protocol.inspection_errors import (
+    InspectionErrorCode,
+    InspectionErrorDetails,
+    InspectionResultEnvelope,
+    inspection_error,
+)
 from opencad_protocol.security import MAX_PAYLOAD_BYTES, is_forbidden_method
 from opencad_protocol.validation import ProtocolValidationError, require_string
 from opencad_protocol.version import BRIDGE_VERSION, PROTOCOL_VERSION
@@ -42,6 +50,12 @@ DEFAULT_BRIDGE_PORT = 9787
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 2.0
 DEFAULT_MAX_CONCURRENT_CLIENTS = 8
 DEFAULT_LISTEN_BACKLOG = 8
+_DISPATCHED_METHODS = {DISPATCHER_PROBE_METHOD, DOCUMENT_GET_ACTIVE_METHOD}
+_DOCUMENT_GET_ACTIVE_ERRORS = {
+    InspectionErrorCode.NO_ACTIVE_DOCUMENT,
+    InspectionErrorCode.DOCUMENT_CLOSED,
+    InspectionErrorCode.FREECAD_INSPECTION_FAILED,
+}
 
 
 def ensure_loopback_host(host: str) -> None:
@@ -201,7 +215,7 @@ class _ThreadingBridgeServer(socketserver.ThreadingTCPServer):
                     retryable=False,
                     message="The requested bridge method is outside the handshake scope.",
                 )
-            if parsed.method not in {"bridge.handshake", DISPATCHER_PROBE_METHOD}:
+            if parsed.method not in {"bridge.handshake", *_DISPATCHED_METHODS}:
                 return request_id, ErrorDetails(
                     code=BridgeErrorCode.METHOD_NOT_FOUND,
                     retryable=False,
@@ -266,9 +280,13 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
                     ),
                 )
                 return
-            if self._try_write_dispatcher_probe_param_error(server, payload, request_id):
-                return
-            request = RequestEnvelope.model_validate(payload)
+            raw_method = payload.get("method") if isinstance(payload, dict) else None
+            if isinstance(raw_method, str) and raw_method in _DISPATCHED_METHODS:
+                generic_payload = dict(payload)
+                generic_payload["params"] = {}
+                request = RequestEnvelope.model_validate(generic_payload)
+            else:
+                request = RequestEnvelope.model_validate(payload)
         except (json.JSONDecodeError, UnicodeDecodeError, ProtocolValidationError):
             self._write_error(
                 request_id="unknown",
@@ -302,8 +320,31 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
             )
             return
 
+        if request.method == DOCUMENT_GET_ACTIVE_METHOD:
+            if not isinstance(payload, dict) or "params" not in payload:
+                self._write_invalid_dispatch_params(request.request_id)
+                return
+            try:
+                DocumentGetActiveRequest.model_validate(payload["params"])
+                request = RequestEnvelope.model_validate(payload)
+            except ProtocolValidationError:
+                self._write_invalid_dispatch_params(request.request_id)
+                return
+        elif request.method == DISPATCHER_PROBE_METHOD:
+            try:
+                probe_params = payload.get("params", {}) if isinstance(payload, dict) else {}
+                DispatcherProbeRequest.model_validate(probe_params)
+                request = RequestEnvelope.model_validate(payload)
+            except ProtocolValidationError:
+                self._write_invalid_dispatch_params(request.request_id)
+                return
+
         if request.method == DISPATCHER_PROBE_METHOD:
             self._handle_dispatcher_probe(server, request, started_at)
+            return
+
+        if request.method == DOCUMENT_GET_ACTIVE_METHOD:
+            self._handle_document_get_active(server, request, started_at)
             return
 
         if request.method != "bridge.handshake":
@@ -352,45 +393,93 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
         )
         self._write_response(response)
 
-    def _try_write_dispatcher_probe_param_error(
-        self,
-        server: _ThreadingBridgeServer,
-        payload: Any,
-        request_id: str,
-    ) -> bool:
-        if not isinstance(payload, dict):
-            return False
-        if payload.get("method") != DISPATCHER_PROBE_METHOD:
-            return False
-        if "params" not in payload or isinstance(payload.get("params"), dict):
-            return False
-
-        try:
-            parsed_request_id = require_string(payload, "request_id", max_length=128).strip()
-            session_token = require_string(payload, "session_token", max_length=4096)
-        except ProtocolValidationError:
-            return False
-
-        if not hmac.compare_digest(session_token, server.config.session_token):
-            self._write_error(
-                request_id=parsed_request_id,
-                error=ErrorDetails(
-                    code=BridgeErrorCode.AUTHENTICATION_FAILED,
-                    retryable=False,
-                    message="The bridge session token was rejected.",
-                ),
-            )
-            return True
-
+    def _write_invalid_dispatch_params(self, request_id: str) -> None:
         self._write_error(
-            request_id=parsed_request_id or request_id,
+            request_id=request_id,
             error=ErrorDetails(
                 code=BridgeErrorCode.INVALID_DISPATCH_PARAMS,
                 retryable=False,
                 message="Dispatcher request parameters are invalid.",
             ),
         )
-        return True
+
+    def _handle_document_get_active(
+        self,
+        server: _ThreadingBridgeServer,
+        request: RequestEnvelope,
+        started_at: float,
+    ) -> None:
+        try:
+            DocumentGetActiveRequest.model_validate(request.params)
+        except ProtocolValidationError:
+            self._write_error(
+                request_id=request.request_id,
+                error=ErrorDetails(
+                    code=BridgeErrorCode.INVALID_DISPATCH_PARAMS,
+                    retryable=False,
+                    message="Dispatcher request parameters are invalid.",
+                ),
+            )
+            return
+
+        dispatcher = server.dispatcher
+        if dispatcher is None:
+            self._write_error(
+                request_id=request.request_id,
+                error=ErrorDetails(
+                    code=BridgeErrorCode.DISPATCHER_UNAVAILABLE,
+                    retryable=True,
+                    message="The FreeCAD GUI dispatcher is unavailable.",
+                ),
+            )
+            return
+
+        timeout_seconds = server.config.request_timeout_seconds - (time.monotonic() - started_at)
+        try:
+            outcome = dispatcher.submit(
+                operation=request.method,
+                payload=request.params,
+                request_id=request.request_id,
+                timeout_seconds=timeout_seconds,
+            )
+        except DispatcherSubmissionError as exc:
+            self._write_error(request_id=request.request_id, error=exc.error)
+            return
+
+        self._write_document_outcome(request.request_id, outcome)
+
+    def _write_document_outcome(self, request_id: str, outcome: dict[str, Any]) -> None:
+        try:
+            summary = DocumentSummary.model_validate(outcome)
+        except ProtocolValidationError:
+            try:
+                error = InspectionErrorDetails.model_validate(outcome)
+            except (ProtocolValidationError, ValueError):
+                error = inspection_error(
+                    InspectionErrorCode.FREECAD_INSPECTION_FAILED,
+                    "schema_validation_failed",
+                )
+            if error.code not in _DOCUMENT_GET_ACTIVE_ERRORS:
+                error = inspection_error(
+                    InspectionErrorCode.FREECAD_INSPECTION_FAILED,
+                    "schema_validation_failed",
+                )
+            response = InspectionResultEnvelope(
+                protocol_version=PROTOCOL_VERSION,
+                request_id=request_id,
+                ok=False,
+                result=None,
+                error=error,
+            )
+        else:
+            response = InspectionResultEnvelope(
+                protocol_version=PROTOCOL_VERSION,
+                request_id=request_id,
+                ok=True,
+                result=summary.model_dump(mode="json"),
+                error=None,
+            )
+        self._write_response(response)
 
     def _handle_dispatcher_probe(
         self,
@@ -489,14 +578,17 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
         )
         self._write_response(response)
 
-    def _write_response(self, response: ResponseEnvelope) -> None:
+    def _write_response(
+        self,
+        response: ResponseEnvelope | InspectionResultEnvelope,
+    ) -> None:
         data = response.model_dump_json().encode("utf-8") + b"\n"
         with contextlib.suppress(OSError):
             self.request.sendall(data)
 
 
 class OpenCADBridgeServer:
-    """Threaded loopback bridge server with only a handshake method."""
+    """Threaded loopback bridge server with a narrow internal method allowlist."""
 
     def __init__(
         self,

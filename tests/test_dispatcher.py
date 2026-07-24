@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from opencad_protocol.dispatcher import DISPATCHER_PROBE_METHOD, DispatcherProbeResult
+from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD
 from opencad_protocol.envelope import ResponseEnvelope
 from opencad_protocol.errors import BridgeErrorCode
 from opencad_protocol.handshake import BridgeHandshakeResult
@@ -238,6 +239,35 @@ def test_invalid_probe_params_are_rejected_before_dispatch() -> None:
     assert dispatcher.queued_count == 0
     assert dispatcher.pending_count == 0
     assert runtime.emit_count == 0
+
+
+def test_invalid_document_params_are_rejected_before_operation_lookup_or_enqueue() -> None:
+    operation_count = 0
+
+    def operation(_request: object) -> dict[str, Any]:
+        nonlocal operation_count
+        operation_count += 1
+        return {}
+
+    runtime = ManualRuntime()
+    dispatcher = make_dispatcher(
+        runtime,
+        operations={DOCUMENT_GET_ACTIVE_METHOD: operation},
+    )
+
+    with pytest.raises(DispatcherSubmissionError) as exc_info:
+        dispatcher.submit(
+            operation=DOCUMENT_GET_ACTIVE_METHOD,
+            payload={"unexpected": True},
+            request_id="bad-document-params",
+            timeout_seconds=1,
+        )
+
+    assert exc_info.value.error.code == BridgeErrorCode.INVALID_DISPATCH_PARAMS
+    assert dispatcher.queued_count == 0
+    assert dispatcher.pending_count == 0
+    assert runtime.emit_count == 0
+    assert operation_count == 0
 
 
 def test_dispatcher_queue_full_is_bounded() -> None:
@@ -525,6 +555,33 @@ def test_bridge_dispatcher_probe_round_trip() -> None:
     assert result.request_id == "probe-1"
     assert result.executed_on_gui_thread is True
     assert result.caller_was_gui_thread is False
+
+
+def test_bridge_dispatcher_probe_preserves_omitted_params_default() -> None:
+    runtime = AutoRuntime()
+    dispatcher = make_dispatcher(runtime)
+    config = BridgeServerConfig(port=0, session_token=TOKEN, session_id="dispatcher-session")
+    server = OpenCADBridgeServer(
+        config,
+        metadata_provider=lambda: fake_metadata(config.session_id),
+        dispatcher=dispatcher,
+    )
+    payload = json.loads(request_payload())
+    payload.pop("params")
+    server.start()
+    try:
+        response = ResponseEnvelope.model_validate(
+            raw_rpc(server.port, json.dumps(payload).encode("utf-8") + b"\n")
+        )
+    finally:
+        server.stop()
+        dispatcher.stop()
+
+    assert response.ok is True
+    assert response.result is not None
+    result = DispatcherProbeResult.model_validate(response.result)
+    assert result.request_id == "probe-1"
+    assert result.executed_on_gui_thread is True
 
 
 def test_bridge_dispatcher_probe_without_dispatcher_is_structured_unavailable() -> None:
