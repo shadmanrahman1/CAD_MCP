@@ -4,6 +4,7 @@ import json
 import queue
 import socket
 import threading
+from dataclasses import dataclass, replace
 from typing import Any
 
 import pytest
@@ -12,17 +13,48 @@ from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD
 from opencad_protocol.envelope import ResponseEnvelope
 from opencad_protocol.errors import BridgeErrorCode
 from opencad_protocol.handshake import BridgeHandshakeResult
+from opencad_protocol.inspection import DocumentSummary
+from opencad_protocol.object_listing import (
+    DOCUMENT_LIST_OBJECTS_METHOD,
+    ObjectSummaryCollection,
+)
 from opencad_protocol.version import BRIDGE_VERSION, PROTOCOL_VERSION
 from OpenCADBridge.bridge_server import BridgeServerConfig, OpenCADBridgeServer
+from OpenCADBridge.document_lifecycle import DocumentLifecycleTracker
+from OpenCADBridge.generation_state import (
+    BridgeGenerationState,
+    BridgeGenerationStateCoordinator,
+)
 from OpenCADBridge.gui_dispatcher import (
     DispatcherRuntime,
     DispatcherRuntimeMetadata,
     DispatcherSubmissionError,
     MainThreadDispatcher,
+    PreparedDispatchResult,
 )
+from OpenCADBridge.identity_session import IdentitySession
+from OpenCADBridge.object_listing_adapter import (
+    create_document_list_objects_operation,
+)
+from OpenCADBridge.readonly_adapter import create_document_get_active_operation
 
 TOKEN = "dispatcher-token"
 DEFAULT_REQUEST_PARAMS = object()
+
+
+@dataclass
+class _PreparedChange:
+    coordinator: BridgeGenerationStateCoordinator
+    base_state: BridgeGenerationState
+    next_state: BridgeGenerationState
+    discarded: int = 0
+    released: int = 0
+
+    def discard(self) -> None:
+        self.discarded += 1
+
+    def release_after_commit(self) -> None:
+        self.released += 1
 
 
 class ManualRuntime:
@@ -406,6 +438,383 @@ def test_stop_while_executing_reports_result_abandoned_not_cancelled() -> None:
     assert error.states == ("queued", "executing", "result_abandoned")
 
     release.set()
+
+
+def test_prepared_completion_commits_state_and_result_as_one_terminal_decision() -> None:
+    coordinator = BridgeGenerationStateCoordinator()
+    base = coordinator.state
+    change = _PreparedChange(
+        coordinator=coordinator,
+        base_state=base,
+        next_state=replace(base, revision=base.revision + 1),
+    )
+
+    def prepared_operation(_request: object) -> PreparedDispatchResult:
+        return PreparedDispatchResult(
+            result={"committed": True},
+            encoded_line=b"success\n",
+            conflict_result={"committed": False},
+            conflict_encoded_line=b"conflict\n",
+            state_change=change,
+        )
+
+    runtime = AutoRuntime()
+    dispatcher = make_dispatcher(
+        runtime,
+        operations={DISPATCHER_PROBE_METHOD: prepared_operation},
+    )
+
+    submission = dispatcher.submit_with_metadata(
+        operation=DISPATCHER_PROBE_METHOD,
+        payload={},
+        request_id="prepared-success",
+        timeout_seconds=1,
+    )
+
+    assert submission.result == {"committed": True}
+    assert submission.encoded_line == b"success\n"
+    assert coordinator.state is change.next_state
+    assert change.released == 1
+    assert change.discarded == 0
+    dispatcher.stop()
+
+
+def test_executing_timeout_wins_before_prepared_commit_and_discards_state() -> None:
+    started = threading.Event()
+    release = threading.Event()
+    coordinator = BridgeGenerationStateCoordinator()
+    base = coordinator.state
+    change = _PreparedChange(
+        coordinator=coordinator,
+        base_state=base,
+        next_state=replace(base, revision=base.revision + 1),
+    )
+
+    def delayed_prepared(_request: object) -> PreparedDispatchResult:
+        started.set()
+        assert release.wait(1)
+        return PreparedDispatchResult(
+            result={"committed": True},
+            encoded_line=b"success\n",
+            conflict_result={"committed": False},
+            conflict_encoded_line=b"conflict\n",
+            state_change=change,
+        )
+
+    runtime = AutoRuntime()
+    dispatcher = make_dispatcher(
+        runtime,
+        operations={DISPATCHER_PROBE_METHOD: delayed_prepared},
+    )
+    thread, holder = run_submit_in_thread(
+        dispatcher,
+        request_id="prepared-timeout",
+        timeout_seconds=0.05,
+    )
+
+    assert started.wait(1)
+    thread.join(timeout=1)
+    error = holder["error"]
+    assert isinstance(error, DispatcherSubmissionError)
+    assert error.states == ("queued", "executing", "result_abandoned")
+    assert coordinator.state is base
+
+    release.set()
+    runtime.close()
+    assert coordinator.state is base
+    assert change.discarded == 1
+    assert change.released == 0
+
+
+def test_prepared_revision_conflict_returns_bounded_domain_conflict_without_swap() -> None:
+    coordinator = BridgeGenerationStateCoordinator()
+    base = coordinator.state
+    change = _PreparedChange(
+        coordinator=coordinator,
+        base_state=base,
+        next_state=replace(base, revision=base.revision + 1),
+    )
+    competing = replace(base, revision=base.revision + 1)
+    assert coordinator.replace_if_current(base, competing)
+
+    def conflicted_operation(_request: object) -> PreparedDispatchResult:
+        return PreparedDispatchResult(
+            result={"committed": True},
+            encoded_line=b"success\n",
+            conflict_result={"code": "identity_generation_failed"},
+            conflict_encoded_line=b"conflict\n",
+            state_change=change,
+        )
+
+    runtime = AutoRuntime()
+    dispatcher = make_dispatcher(
+        runtime,
+        operations={DISPATCHER_PROBE_METHOD: conflicted_operation},
+    )
+    submission = dispatcher.submit_with_metadata(
+        operation=DISPATCHER_PROBE_METHOD,
+        payload={},
+        request_id="prepared-conflict",
+        timeout_seconds=1,
+    )
+
+    assert submission.result == {"code": "identity_generation_failed"}
+    assert submission.encoded_line == b"conflict\n"
+    assert coordinator.state is competing
+    assert change.discarded == 1
+    dispatcher.stop()
+
+
+def test_wait_false_after_prepared_commit_observes_success_not_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    coordinator = BridgeGenerationStateCoordinator()
+    base = coordinator.state
+    change = _PreparedChange(
+        coordinator=coordinator,
+        base_state=base,
+        next_state=replace(base, revision=base.revision + 1),
+    )
+
+    def prepared_operation(_request: object) -> PreparedDispatchResult:
+        return PreparedDispatchResult(
+            result={"committed": True},
+            encoded_line=b"success\n",
+            conflict_result={"committed": False},
+            conflict_encoded_line=b"conflict\n",
+            state_change=change,
+        )
+
+    runtime = AutoRuntime()
+    dispatcher = make_dispatcher(
+        runtime,
+        operations={DISPATCHER_PROBE_METHOD: prepared_operation},
+    )
+    original_wait = threading.Event.wait
+    caller_thread = threading.get_ident()
+
+    def false_after_wait(event: threading.Event, timeout: float | None = None) -> bool:
+        result = original_wait(event, timeout)
+        if threading.get_ident() == caller_thread:
+            return False
+        return result
+
+    monkeypatch.setattr(threading.Event, "wait", false_after_wait)
+    submission = dispatcher.submit_with_metadata(
+        operation=DISPATCHER_PROBE_METHOD,
+        payload={},
+        request_id="prepared-false-wait",
+        timeout_seconds=1,
+    )
+
+    assert submission.result == {"committed": True}
+    assert coordinator.state is change.next_state
+    monkeypatch.undo()
+    dispatcher.stop()
+
+
+def test_stop_wins_before_prepared_commit_and_discards_without_state_swap() -> None:
+    started = threading.Event()
+    release = threading.Event()
+    coordinator = BridgeGenerationStateCoordinator()
+    base = coordinator.state
+    change = _PreparedChange(
+        coordinator=coordinator,
+        base_state=base,
+        next_state=replace(base, revision=base.revision + 1),
+    )
+
+    def delayed_prepared(_request: object) -> PreparedDispatchResult:
+        started.set()
+        assert release.wait(2)
+        return PreparedDispatchResult(
+            result={"committed": True},
+            encoded_line=b"success\n",
+            conflict_result={"committed": False},
+            conflict_encoded_line=b"conflict\n",
+            state_change=change,
+        )
+
+    runtime = AutoRuntime()
+    dispatcher = make_dispatcher(
+        runtime,
+        operations={DISPATCHER_PROBE_METHOD: delayed_prepared},
+    )
+    submit_thread, holder = run_submit_in_thread(dispatcher, timeout_seconds=2)
+    assert started.wait(1)
+
+    stop_thread = threading.Thread(target=dispatcher.stop)
+    stop_thread.start()
+    submit_thread.join(timeout=1)
+    error = holder["error"]
+    assert isinstance(error, DispatcherSubmissionError)
+    assert error.error.code == BridgeErrorCode.DISPATCHER_RESULT_ABANDONED
+    assert coordinator.state is base
+
+    release.set()
+    stop_thread.join(timeout=2)
+    assert change.discarded == 1
+    assert coordinator.state is base
+
+
+def test_lifecycle_revision_change_beats_prepared_commit_with_conflict_result() -> None:
+    started = threading.Event()
+    release = threading.Event()
+    coordinator = BridgeGenerationStateCoordinator()
+    base = coordinator.state
+    change = _PreparedChange(
+        coordinator=coordinator,
+        base_state=base,
+        next_state=replace(base, revision=base.revision + 1),
+    )
+
+    def delayed_prepared(_request: object) -> PreparedDispatchResult:
+        started.set()
+        assert release.wait(1)
+        return PreparedDispatchResult(
+            result={"committed": True},
+            encoded_line=b"success\n",
+            conflict_result={"code": "identity_generation_failed"},
+            conflict_encoded_line=b"conflict\n",
+            state_change=change,
+        )
+
+    runtime = AutoRuntime()
+    dispatcher = make_dispatcher(
+        runtime,
+        operations={DISPATCHER_PROBE_METHOD: delayed_prepared},
+    )
+    thread, holder = run_submit_in_thread(dispatcher)
+    assert started.wait(1)
+    coordinator.fail_capabilities(document=False, objects=True)
+    revised = coordinator.state
+    release.set()
+    thread.join(timeout=1)
+
+    assert holder["result"] == {"code": "identity_generation_failed"}
+    assert coordinator.state is revised
+    assert change.discarded == 1
+    dispatcher.stop()
+
+
+def test_mixed_006c_006d_prepared_operations_share_coordinator_without_deadlock() -> None:
+    class ViewObject:
+        Visibility = True
+
+    class Document:
+        Name = "MixedDocument"
+        Label = "Mixed document"
+
+        def __init__(self) -> None:
+            self.Objects: list[Any] = []
+
+        def isModified(self) -> bool:  # noqa: N802
+            return False
+
+        def getObject(self, name: str) -> Any | None:  # noqa: N802
+            return next((item for item in self.Objects if item.Name == name), None)
+
+    class Object:
+        Name = "MixedObject"
+        Label = "Mixed object"
+        TypeId = "Part::Feature"
+
+        def __init__(self, document: Document) -> None:
+            self.Document = document
+            self.ViewObject = ViewObject()
+
+    class FreeCAD:
+        def __init__(self) -> None:
+            self.document = Document()
+            self.document.Objects.append(Object(self.document))
+
+        def activeDocument(self) -> Document:  # noqa: N802
+            return self.document
+
+        def listDocuments(self) -> dict[str, Document]:  # noqa: N802
+            return {self.document.Name: self.document}
+
+    freecad = FreeCAD()
+    bound_operations: dict[str, Any] = {}
+    runtime_state: dict[str, Any] = {}
+    random_counter = 0
+
+    def random_bytes(size: int) -> bytes:
+        nonlocal random_counter
+        random_counter += 1
+        return random_counter.to_bytes(size, "big")
+
+    def ensure_operations() -> dict[str, Any]:
+        if bound_operations:
+            return bound_operations
+        tracker = DocumentLifecycleTracker()
+        tracker.activate(object_backed=True)
+        session = IdentitySession(
+            lifecycle_tracker=tracker,
+            random_bytes=random_bytes,
+        )
+        runtime_state["tracker"] = tracker
+        runtime_state["session"] = session
+        bound_operations[DOCUMENT_GET_ACTIVE_METHOD] = create_document_get_active_operation(
+            freecad, session
+        )
+        bound_operations[DOCUMENT_LIST_OBJECTS_METHOD] = create_document_list_objects_operation(
+            freecad, session, tracker
+        )
+        return bound_operations
+
+    def active_operation(request: Any) -> Any:
+        return ensure_operations()[DOCUMENT_GET_ACTIVE_METHOD](request)
+
+    def object_operation(request: Any) -> Any:
+        return ensure_operations()[DOCUMENT_LIST_OBJECTS_METHOD](request)
+
+    runtime = AutoRuntime()
+    dispatcher = make_dispatcher(
+        runtime,
+        operations={
+            DOCUMENT_GET_ACTIVE_METHOD: active_operation,
+            DOCUMENT_LIST_OBJECTS_METHOD: object_operation,
+        },
+    )
+    active_thread, active_holder = run_submit_in_thread(
+        dispatcher,
+        operation=DOCUMENT_GET_ACTIVE_METHOD,
+        request_id="mixed-active",
+    )
+    object_thread, object_holder = run_submit_in_thread(
+        dispatcher,
+        operation=DOCUMENT_LIST_OBJECTS_METHOD,
+        request_id="mixed-objects",
+    )
+    active_thread.join(timeout=2)
+    object_thread.join(timeout=2)
+
+    assert not active_thread.is_alive()
+    assert not object_thread.is_alive()
+    assert "error" not in active_holder
+    assert "error" not in object_holder
+    active = DocumentSummary.model_validate(active_holder["result"])
+    objects = ObjectSummaryCollection.model_validate(object_holder["result"])
+    assert active.document_id == objects.document_id
+    assert active.identity_session_id == objects.identity_session_id
+    assert active.snapshot_id != objects.snapshot_id
+    assert len(objects.objects) == 1
+
+    repeated = ObjectSummaryCollection.model_validate(
+        dispatcher.submit(
+            operation=DOCUMENT_LIST_OBJECTS_METHOD,
+            payload={},
+            request_id="mixed-objects-repeat",
+            timeout_seconds=1,
+        )
+    )
+    assert repeated.document_id == objects.document_id
+    assert repeated.objects[0].object_id == objects.objects[0].object_id
+    assert repeated.snapshot_id not in {active.snapshot_id, objects.snapshot_id}
+    tracker = runtime_state["tracker"]
+    assert tracker.coordinator.state.active
+    dispatcher.stop()
 
 
 def test_dispatcher_shutdown_rejects_new_work() -> None:

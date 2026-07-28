@@ -36,24 +36,41 @@ from opencad_protocol.inspection_errors import (
     InspectionResultEnvelope,
     inspection_error,
 )
+from opencad_protocol.object_listing import (
+    DOCUMENT_LIST_OBJECTS_METHOD,
+    DocumentListObjectsRequest,
+    ObjectSummaryCollection,
+)
 from opencad_protocol.security import MAX_PAYLOAD_BYTES, is_forbidden_method
 from opencad_protocol.validation import ProtocolValidationError, require_string
 from opencad_protocol.version import BRIDGE_VERSION, PROTOCOL_VERSION
 
 try:
     from .gui_dispatcher import DispatcherSubmissionError, MainThreadDispatcher
+    from .response_encoding import encode_response_line
 except ImportError:  # Staged FreeCAD add-on imports modules from its root directory.
     from gui_dispatcher import DispatcherSubmissionError, MainThreadDispatcher  # type: ignore
+    from response_encoding import encode_response_line  # type: ignore
 
 DEFAULT_BRIDGE_HOST = "127.0.0.1"
 DEFAULT_BRIDGE_PORT = 9787
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 2.0
 DEFAULT_MAX_CONCURRENT_CLIENTS = 8
 DEFAULT_LISTEN_BACKLOG = 8
-_DISPATCHED_METHODS = {DISPATCHER_PROBE_METHOD, DOCUMENT_GET_ACTIVE_METHOD}
+_DISPATCHED_METHODS = {
+    DISPATCHER_PROBE_METHOD,
+    DOCUMENT_GET_ACTIVE_METHOD,
+    DOCUMENT_LIST_OBJECTS_METHOD,
+}
 _DOCUMENT_GET_ACTIVE_ERRORS = {
     InspectionErrorCode.NO_ACTIVE_DOCUMENT,
     InspectionErrorCode.DOCUMENT_CLOSED,
+    InspectionErrorCode.FREECAD_INSPECTION_FAILED,
+}
+_DOCUMENT_LIST_OBJECTS_ERRORS = {
+    InspectionErrorCode.NO_ACTIVE_DOCUMENT,
+    InspectionErrorCode.DOCUMENT_CLOSED,
+    InspectionErrorCode.INSPECTION_LIMIT_EXCEEDED,
     InspectionErrorCode.FREECAD_INSPECTION_FAILED,
 }
 
@@ -160,7 +177,7 @@ class _ThreadingBridgeServer(socketserver.ThreadingTCPServer):
         )
         with contextlib.suppress(OSError):
             request.settimeout(min(0.2, self.config.request_timeout_seconds))
-            request.sendall(response.model_dump_json().encode("utf-8") + b"\n")
+            request.sendall(encode_response_line(response))
 
     def _classify_pre_handler_request(self, request: socket.socket) -> tuple[str, ErrorDetails]:
         busy_error = ErrorDetails(
@@ -320,12 +337,20 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
             )
             return
 
-        if request.method == DOCUMENT_GET_ACTIVE_METHOD:
+        if request.method in {
+            DOCUMENT_GET_ACTIVE_METHOD,
+            DOCUMENT_LIST_OBJECTS_METHOD,
+        }:
             if not isinstance(payload, dict) or "params" not in payload:
                 self._write_invalid_dispatch_params(request.request_id)
                 return
             try:
-                DocumentGetActiveRequest.model_validate(payload["params"])
+                request_model = (
+                    DocumentGetActiveRequest
+                    if request.method == DOCUMENT_GET_ACTIVE_METHOD
+                    else DocumentListObjectsRequest
+                )
+                request_model.model_validate(payload["params"])
                 request = RequestEnvelope.model_validate(payload)
             except ProtocolValidationError:
                 self._write_invalid_dispatch_params(request.request_id)
@@ -345,6 +370,10 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
 
         if request.method == DOCUMENT_GET_ACTIVE_METHOD:
             self._handle_document_get_active(server, request, started_at)
+            return
+
+        if request.method == DOCUMENT_LIST_OBJECTS_METHOD:
+            self._handle_document_list_objects(server, request, started_at)
             return
 
         if request.method != "bridge.handshake":
@@ -436,7 +465,7 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
 
         timeout_seconds = server.config.request_timeout_seconds - (time.monotonic() - started_at)
         try:
-            outcome = dispatcher.submit(
+            submission = dispatcher.submit_with_metadata(
                 operation=request.method,
                 payload=request.params,
                 request_id=request.request_id,
@@ -446,9 +475,18 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
             self._write_error(request_id=request.request_id, error=exc.error)
             return
 
-        self._write_document_outcome(request.request_id, outcome)
+        self._write_document_outcome(
+            request.request_id,
+            submission.result,
+            submission.encoded_line,
+        )
 
-    def _write_document_outcome(self, request_id: str, outcome: dict[str, Any]) -> None:
+    def _write_document_outcome(
+        self,
+        request_id: str,
+        outcome: dict[str, Any],
+        prepared_line: bytes | None = None,
+    ) -> None:
         try:
             summary = DocumentSummary.model_validate(outcome)
         except ProtocolValidationError:
@@ -479,7 +517,84 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
                 result=summary.model_dump(mode="json"),
                 error=None,
             )
-        self._write_response(response)
+        self._write_response(response, prepared_line=prepared_line)
+
+    def _handle_document_list_objects(
+        self,
+        server: _ThreadingBridgeServer,
+        request: RequestEnvelope,
+        started_at: float,
+    ) -> None:
+        try:
+            DocumentListObjectsRequest.model_validate(request.params)
+        except ProtocolValidationError:
+            self._write_invalid_dispatch_params(request.request_id)
+            return
+        dispatcher = server.dispatcher
+        if dispatcher is None:
+            self._write_error(
+                request_id=request.request_id,
+                error=ErrorDetails(
+                    code=BridgeErrorCode.DISPATCHER_UNAVAILABLE,
+                    retryable=True,
+                    message="The FreeCAD GUI dispatcher is unavailable.",
+                ),
+            )
+            return
+        timeout_seconds = server.config.request_timeout_seconds - (time.monotonic() - started_at)
+        try:
+            submission = dispatcher.submit_with_metadata(
+                operation=request.method,
+                payload=request.params,
+                request_id=request.request_id,
+                timeout_seconds=timeout_seconds,
+            )
+        except DispatcherSubmissionError as exc:
+            self._write_error(request_id=request.request_id, error=exc.error)
+            return
+        self._write_object_listing_outcome(
+            request.request_id,
+            submission.result,
+            submission.encoded_line,
+        )
+
+    def _write_object_listing_outcome(
+        self,
+        request_id: str,
+        outcome: dict[str, Any],
+        prepared_line: bytes | None,
+    ) -> None:
+        try:
+            collection = ObjectSummaryCollection.model_validate(outcome)
+        except ProtocolValidationError:
+            try:
+                error = InspectionErrorDetails.model_validate(outcome)
+            except (ProtocolValidationError, ValueError):
+                error = inspection_error(
+                    InspectionErrorCode.FREECAD_INSPECTION_FAILED,
+                    "schema_validation_failed",
+                )
+            if error.code not in _DOCUMENT_LIST_OBJECTS_ERRORS:
+                error = inspection_error(
+                    InspectionErrorCode.FREECAD_INSPECTION_FAILED,
+                    "schema_validation_failed",
+                )
+            response = InspectionResultEnvelope(
+                protocol_version=PROTOCOL_VERSION,
+                request_id=request_id,
+                ok=False,
+                result=None,
+                error=error,
+            )
+        else:
+            response = InspectionResultEnvelope(
+                protocol_version=PROTOCOL_VERSION,
+                request_id=request_id,
+                ok=True,
+                result=collection.model_dump(mode="json"),
+                error=None,
+            )
+        self._write_response(response, prepared_line=prepared_line)
 
     def _handle_dispatcher_probe(
         self,
@@ -581,10 +696,33 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
     def _write_response(
         self,
         response: ResponseEnvelope | InspectionResultEnvelope,
+        *,
+        prepared_line: bytes | None = None,
     ) -> None:
-        data = response.model_dump_json().encode("utf-8") + b"\n"
-        with contextlib.suppress(OSError):
+        data = encode_response_line(response)
+        if prepared_line is not None and prepared_line != data:
+            return
+        if len(data) > MAX_PAYLOAD_BYTES:
+            if prepared_line is not None:
+                return
+            fallback = ResponseEnvelope(
+                protocol_version=PROTOCOL_VERSION,
+                request_id=response.request_id,
+                ok=False,
+                result=None,
+                error=ErrorDetails(
+                    code=BridgeErrorCode.PAYLOAD_TOO_LARGE,
+                    retryable=False,
+                    message="Bridge response payload exceeds the configured limit.",
+                ),
+            )
+            data = encode_response_line(fallback)
+            if len(data) > MAX_PAYLOAD_BYTES:
+                return
+        try:
             self.request.sendall(data)
+        except OSError:
+            return
 
 
 class OpenCADBridgeServer:

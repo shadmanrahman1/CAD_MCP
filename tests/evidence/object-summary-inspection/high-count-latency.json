@@ -1,0 +1,47 @@
+{
+  "fixture": "high_count_latency",
+  "operation": "document.list_objects",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "request_deadline_seconds": 2.0,
+  "heartbeat_interval_ms": 50,
+  "elapsed_seconds_500": 0.49483479999980773,
+  "elapsed_seconds_501": 0.4462265000001935,
+  "maximum_heartbeat_gap_ms": 500.0,
+  "heartbeat_sample_count": 9,
+  "heartbeat_500": {
+    "gap_samples_ms": [
+      62.0,
+      63.0,
+      500.0,
+      62.0
+    ],
+    "maximum_gap_ms": 500.0,
+    "sample_count": 4
+  },
+  "heartbeat_501": {
+    "gap_samples_ms": [
+      62.0,
+      63.0,
+      62.0,
+      407.0,
+      31.0
+    ],
+    "maximum_gap_ms": 407.0,
+    "sample_count": 5
+  },
+  "objects_acquisitions_per_attempt": 2,
+  "gui_responsive": true,
+  "report_view_traceback": false,
+  "total_object_count_500": 500,
+  "total_object_count_501": 501,
+  "returned_count_500": 160,
+  "returned_count_501": 160,
+  "omitted_count_500": 340,
+  "omitted_count_501": 341,
+  "truncated_500": true,
+  "truncated_501": true,
+  "response_line_bytes_500": 65139,
+  "response_line_bytes_501": 65139
+}

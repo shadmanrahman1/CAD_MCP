@@ -1,0 +1,17 @@
+{
+  "fixture": "environment",
+  "operation": "document.list_objects",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "freecad_python_version": "3.11.14",
+  "occt_version": "7.8.1",
+  "pyside_version": "6.8.3",
+  "qt_version": "6.8.3",
+  "operating_system": "Microsoft Windows 11 Home Single Language",
+  "architecture": "x86_64",
+  "staged_addon_hashes_match": true,
+  "commands_registered": true,
+  "listener_count": 1,
+  "report_view_traceback": false
+}

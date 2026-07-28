@@ -1,0 +1,27 @@
+{
+  "fixture": "response_size_boundary",
+  "operation": "document.list_objects",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "maximum_line_bytes_including_newline": 65536,
+  "all_lines_within_limit": true,
+  "largest_fitting_prefix_pass": true,
+  "one_byte_over_rejected": true,
+  "single_write_pass": true,
+  "real_prefix": {
+    "total_object_count": 500,
+    "returned_prefix_count": 160,
+    "omitted_object_count": 340,
+    "truncated": true,
+    "object_limit_reached": true,
+    "accepted_line_bytes_including_newline": 65139,
+    "next_prefix_line_bytes_including_newline": 65543
+  },
+  "writer_probe": {
+    "exact_limit_line_bytes": 65536,
+    "exact_limit_write_count": 1,
+    "one_byte_over_line_bytes": 65537,
+    "one_byte_over_write_count": 0
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "fixture": "delete_recreate",
+  "operation": "document.list_objects",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "deleted_object_id": "obj_DWGQCWN0EFGfRcnRFdoI9Q",
+  "recreated_object_id": "obj_3INE-wWSdYpdVZg1Q3dMKg",
+  "old_id_reappeared": false,
+  "lifecycle_epoch_changed": true
+}

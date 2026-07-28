@@ -1,0 +1,17 @@
+{
+  "fixture": "one_object",
+  "operation": "document.list_objects",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "document_id": "doc_agNB5-zHRjo4mvwBPF9a7w",
+  "snapshot_id": "snap_970VxH8F7qHaL1Kk31FSNw",
+  "identity_session_id": "ids_BiFApcw-FHLAQnzFXBeCwQ",
+  "total_object_count": 1,
+  "returned_count": 1,
+  "truncated": false,
+  "object_id": "obj_MDr5BZ2MClDGKghDsV-bDg",
+  "nested_honesty_fields_pass": true,
+  "native_order_pass": true,
+  "response_schema_valid": true
+}

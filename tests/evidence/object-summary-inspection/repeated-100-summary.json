@@ -1,0 +1,13 @@
+{
+  "fixture": "repeated_100",
+  "operation": "document.list_objects",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "request_count": 100,
+  "success_count": 100,
+  "unique_snapshot_count": 100,
+  "stable_document_id": true,
+  "stable_object_ids": true,
+  "request_correlation_pass": true
+}

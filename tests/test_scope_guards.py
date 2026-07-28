@@ -21,7 +21,7 @@ def test_handshake_milestone_does_not_include_forbidden_runtime_tools() -> None:
     assert not Path("apps/freecad_addon/OpenCADBridge/command_queue.py").exists()
 
 
-def test_006c_exposes_only_internal_read_only_active_document_inspection() -> None:
+def test_006d_exposes_only_internal_read_only_document_inspection() -> None:
     mcp_server = Path("apps/mcp_server/opencad_mcp/server.py").read_text(encoding="utf-8")
     bridge_server = Path("apps/freecad_addon/OpenCADBridge/bridge_server.py").read_text(
         encoding="utf-8"
@@ -32,13 +32,27 @@ def test_006c_exposes_only_internal_read_only_active_document_inspection() -> No
     adapter = Path("apps/freecad_addon/OpenCADBridge/readonly_adapter.py").read_text(
         encoding="utf-8"
     )
+    object_adapter = Path("apps/freecad_addon/OpenCADBridge/object_listing_adapter.py").read_text(
+        encoding="utf-8"
+    )
 
     assert "document.get_active" not in mcp_server
+    assert "document.list_objects" not in mcp_server
     assert "document.get_active" in document_protocol
     assert "DOCUMENT_GET_ACTIVE_METHOD" in bridge_server
-    assert "list_objects" not in bridge_server
+    assert "DOCUMENT_LIST_OBJECTS_METHOD" in bridge_server
     assert "ObjectSummary" not in adapter
     assert ".recompute(" not in adapter
+    assert ".recompute(" not in object_adapter
+    for forbidden_read in (
+        ".Shape",
+        ".State",
+        ".PropertiesList",
+        ".InList",
+        ".OutList",
+        "getPropertyByName",
+    ):
+        assert forbidden_read not in object_adapter
     for marker in (
         "saveAs(",
         "saveCopy(",
@@ -48,3 +62,4 @@ def test_006c_exposes_only_internal_read_only_active_document_inspection() -> No
         "execute_python",
     ):
         assert marker not in adapter
+        assert marker not in object_adapter

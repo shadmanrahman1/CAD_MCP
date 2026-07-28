@@ -1,0 +1,58 @@
+{
+  "fixture": "non_mutation_before",
+  "operation": "document.list_objects",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "comparison_id": "non-mutation-006d-real",
+  "observations": {
+    "active_document": "NonMutation",
+    "active_workbench": "OpenCADBridgeWorkbench",
+    "document_label": "Non mutation",
+    "document_name": "NonMutation",
+    "gui_selection": [],
+    "modified_state": true,
+    "native_membership_order": [
+      "Stable000",
+      "Stable001",
+      "Stable002",
+      "Stable003"
+    ],
+    "object_count": 4,
+    "object_scalars": [
+      [
+        "Stable000",
+        "Stable label 0",
+        "App::FeaturePython"
+      ],
+      [
+        "Stable001",
+        "Stable label 1",
+        "Part::Feature"
+      ],
+      [
+        "Stable002",
+        "Stable label 2",
+        "PartDesign::Feature"
+      ],
+      [
+        "Stable003",
+        "Stable label 3",
+        "App::FeaturePython"
+      ]
+    ],
+    "open_documents": [
+      "NonMutation"
+    ],
+    "recompute_state": "not_observable",
+    "undo_transaction_state": "not_observable",
+    "visibility": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "forbidden_getter_calls": 0,
+  "fixture_setup_complete": true
+}

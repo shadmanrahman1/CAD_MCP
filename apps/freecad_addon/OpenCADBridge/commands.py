@@ -30,10 +30,12 @@ try:
     )
     from .document_lifecycle import (
         DocumentLifecycleTracker,
-        FreeCADDocumentObserverBinding,
+        FreeCADLifecycleObserverBinding,
     )
+    from .generation_state import BridgeGenerationStateCoordinator
     from .gui_dispatcher import DispatchOperation, MainThreadDispatcher, create_qt_dispatcher
     from .identity_session import IdentitySession
+    from .object_listing_adapter import create_document_list_objects_operation
     from .readonly_adapter import create_document_get_active_operation
 except ImportError:  # Staged FreeCAD add-on imports modules from its root directory.
     from bridge_server import (  # type: ignore
@@ -44,18 +46,21 @@ except ImportError:  # Staged FreeCAD add-on imports modules from its root direc
     )
     from document_lifecycle import (  # type: ignore
         DocumentLifecycleTracker,
-        FreeCADDocumentObserverBinding,
+        FreeCADLifecycleObserverBinding,
     )
+    from generation_state import BridgeGenerationStateCoordinator  # type: ignore
     from gui_dispatcher import (  # type: ignore
         DispatchOperation,
         MainThreadDispatcher,
         create_qt_dispatcher,
     )
     from identity_session import IdentitySession  # type: ignore
+    from object_listing_adapter import create_document_list_objects_operation  # type: ignore
     from readonly_adapter import create_document_get_active_operation  # type: ignore
 
 from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD
 from opencad_protocol.handshake import BridgeHandshakeResult
+from opencad_protocol.object_listing import DOCUMENT_LIST_OBJECTS_METHOD
 from opencad_protocol.validation import ProtocolValidationError
 from opencad_protocol.version import BRIDGE_VERSION, PROTOCOL_VERSION
 
@@ -64,6 +69,7 @@ _STATE_ATTR = "_opencad_bridge_server"
 _DISPATCHER_ATTR = "_opencad_bridge_dispatcher"
 _IDENTITY_ATTR = "_opencad_bridge_identity_session"
 _LIFECYCLE_ATTR = "_opencad_bridge_document_lifecycle_binding"
+_COORDINATOR_ATTR = "_opencad_bridge_generation_state_coordinator"
 _REGISTERED_ATTR = "_opencad_bridge_registered_commands"
 
 
@@ -176,6 +182,11 @@ def start_bridge_from_environment(
     if stale_identity_session is not None:
         _set_identity_session(None)
         stale_identity_session.clear()
+    stale_coordinator = _get_coordinator()
+    if stale_coordinator is not None:
+        _set_coordinator(None)
+        if stale_identity_session is None:
+            stale_coordinator.clear()
 
     token = os.environ.get("OPENCAD_BRIDGE_TOKEN", "").strip()
     if not token:
@@ -185,7 +196,8 @@ def start_bridge_from_environment(
     server: OpenCADBridgeServer | None = None
     dispatcher: MainThreadDispatcher | None = None
     identity_session: IdentitySession | None = None
-    lifecycle_binding: FreeCADDocumentObserverBinding | None = None
+    lifecycle_binding: FreeCADLifecycleObserverBinding | None = None
+    coordinator: BridgeGenerationStateCoordinator | None = None
     try:
         port = int(os.environ.get("OPENCAD_BRIDGE_PORT", str(DEFAULT_BRIDGE_PORT)))
         config = BridgeServerConfig(host=host, port=port, session_token=token)
@@ -197,8 +209,9 @@ def start_bridge_from_environment(
         freecad_runtime = freecad_module if freecad_module is not None else FreeCAD
         if freecad_runtime is None:
             raise RuntimeUnavailableError("A valid FreeCAD runtime was not confirmed.")
-        lifecycle_tracker = DocumentLifecycleTracker()
-        lifecycle_binding = FreeCADDocumentObserverBinding(
+        coordinator = BridgeGenerationStateCoordinator()
+        lifecycle_tracker = DocumentLifecycleTracker(coordinator=coordinator)
+        lifecycle_binding = FreeCADLifecycleObserverBinding(
             freecad_runtime,
             lifecycle_tracker,
         )
@@ -210,7 +223,13 @@ def start_bridge_from_environment(
                 freecad_runtime,
                 identity_session,
                 modified_state_reader,
-            )
+            ),
+            DOCUMENT_LIST_OBJECTS_METHOD: create_document_list_objects_operation(
+                freecad_runtime,
+                identity_session,
+                lifecycle_tracker,
+                modified_state_reader,
+            ),
         }
         if dispatcher_factory is not None:
             dispatcher = dispatcher_factory(operations)
@@ -231,6 +250,8 @@ def start_bridge_from_environment(
             identity_session.clear()
         if lifecycle_binding is not None:
             lifecycle_binding.detach()
+        elif coordinator is not None:
+            coordinator.clear()
         return CommandResult(ok=False, message=str(exc))
     except Exception:
         if server is not None:
@@ -243,10 +264,13 @@ def start_bridge_from_environment(
             identity_session.clear()
         if lifecycle_binding is not None:
             lifecycle_binding.detach()
+        elif coordinator is not None:
+            coordinator.clear()
         return CommandResult(ok=False, message="OpenCAD bridge could not start.")
 
     _set_lifecycle_binding(lifecycle_binding)
     _set_identity_session(identity_session)
+    _set_coordinator(coordinator)
     _set_dispatcher(dispatcher)
     _set_server(server)
     return CommandResult(
@@ -262,10 +286,12 @@ def stop_bridge() -> CommandResult:
     dispatcher = _get_dispatcher()
     identity_session = _get_identity_session()
     lifecycle_binding = _get_lifecycle_binding()
+    coordinator = _get_coordinator()
     _set_server(None)
     _set_dispatcher(None)
     _set_identity_session(None)
     _set_lifecycle_binding(None)
+    _set_coordinator(None)
 
     cleanup_failed = False
     for cleanup in (
@@ -273,6 +299,7 @@ def stop_bridge() -> CommandResult:
         server.stop if server is not None else None,
         lifecycle_binding.detach if lifecycle_binding is not None else None,
         identity_session.clear if identity_session is not None else None,
+        (coordinator.clear if coordinator is not None and identity_session is None else None),
     ):
         if cleanup is None:
             continue
@@ -385,17 +412,31 @@ def _set_identity_session(identity_session: IdentitySession | None) -> None:
         setattr(builtins, _IDENTITY_ATTR, identity_session)
 
 
-def _get_lifecycle_binding() -> FreeCADDocumentObserverBinding | None:
+def _get_lifecycle_binding() -> FreeCADLifecycleObserverBinding | None:
     binding = getattr(builtins, _LIFECYCLE_ATTR, None)
     return binding
 
 
-def _set_lifecycle_binding(binding: FreeCADDocumentObserverBinding | None) -> None:
+def _set_lifecycle_binding(binding: FreeCADLifecycleObserverBinding | None) -> None:
     if binding is None:
         with contextlib.suppress(AttributeError):
             delattr(builtins, _LIFECYCLE_ATTR)
     else:
         setattr(builtins, _LIFECYCLE_ATTR, binding)
+
+
+def _get_coordinator() -> BridgeGenerationStateCoordinator | None:
+    return getattr(builtins, _COORDINATOR_ATTR, None)
+
+
+def _set_coordinator(
+    coordinator: BridgeGenerationStateCoordinator | None,
+) -> None:
+    if coordinator is None:
+        with contextlib.suppress(AttributeError):
+            delattr(builtins, _COORDINATOR_ATTR)
+    else:
+        setattr(builtins, _COORDINATOR_ATTR, coordinator)
 
 
 atexit.register(stop_bridge)

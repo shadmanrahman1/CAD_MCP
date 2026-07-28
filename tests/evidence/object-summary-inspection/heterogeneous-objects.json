@@ -1,0 +1,17 @@
+{
+  "fixture": "heterogeneous_objects",
+  "operation": "document.list_objects",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "document_id": "doc_tatqK-yEmyPJnN9aW083yg",
+  "snapshot_id": "snap_UEpiPGuReGn62BmPcQDDIQ",
+  "identity_session_id": "ids_BiFApcw-FHLAQnzFXBeCwQ",
+  "total_object_count": 6,
+  "returned_count": 6,
+  "truncated": false,
+  "native_order_pass": true,
+  "scalar_fields_pass": true,
+  "nested_honesty_fields_pass": true,
+  "response_schema_valid": true
+}

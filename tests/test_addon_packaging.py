@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import os
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 
 def load_build_module():
@@ -16,6 +19,98 @@ def load_build_module():
     return module
 
 
+@pytest.mark.parametrize(
+    "backup_name",
+    (
+        "OpenCADBridge-backup",
+        "backup-OpenCADBridge",
+        "OLD_open-cad-bridge",
+        "OpenCADBridgeCopy2",
+    ),
+)
+def test_build_rejects_backup_like_addon_inside_freecad_scan_path(
+    tmp_path: Path,
+    backup_name: str,
+) -> None:
+    build_module = load_build_module()
+    scan_root = tmp_path / "FreeCAD" / "Mod"
+    backup = scan_root / backup_name
+    backup.mkdir(parents=True)
+    output = scan_root / "OpenCADBridge"
+
+    with pytest.raises(ValueError, match="backup-like OpenCADBridge"):
+        build_module.build_addon(output)
+
+    assert not output.exists()
+
+
+def test_scan_guard_preserves_output_and_ignores_unrelated_nested_assets(
+    tmp_path: Path,
+) -> None:
+    build_module = load_build_module()
+    scan_root = tmp_path / "FreeCAD" / "Mod"
+    output = scan_root / "OpenCADBridge"
+    output.mkdir(parents=True)
+    sentinel = output / "existing.txt"
+    sentinel.write_text("preserve on conflict", encoding="utf-8")
+    backup = scan_root / "backup-OpenCADBridge"
+    backup.mkdir()
+
+    with pytest.raises(ValueError, match="backup-OpenCADBridge"):
+        build_module.build_addon(output)
+
+    assert sentinel.read_text(encoding="utf-8") == "preserve on conflict"
+
+    backup.rmdir()
+    unrelated = scan_root / "OtherAddon" / "assets" / "OpenCADBridgeFixture"
+    unrelated.mkdir(parents=True)
+    built = build_module.build_addon(output)
+    assert built == output
+    assert unrelated.is_dir()
+
+
+def test_scan_guard_rejects_distinct_alias_with_same_resolved_target(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    build_module = load_build_module()
+    scan_root = tmp_path / "FreeCAD" / "Mod"
+    output = scan_root / "OpenCADBridge"
+    output.mkdir(parents=True)
+    sentinel = output / "existing.txt"
+    sentinel.write_text("preserve on alias conflict", encoding="utf-8")
+    alias = scan_root / "backup-OpenCADBridge"
+    alias.mkdir()
+    original_resolve = Path.resolve
+    alias_entry = alias.absolute()
+    intended_entry = output.absolute()
+
+    def resolve_same_target(path: Path, strict: bool = False) -> Path:
+        if path.absolute() == alias_entry:
+            return intended_entry
+        return original_resolve(path, strict=strict)
+
+    monkeypatch.setattr(Path, "resolve", resolve_same_target)
+    assert alias.resolve() == output.absolute()
+
+    with pytest.raises(ValueError, match="backup-OpenCADBridge"):
+        build_module.build_addon(output)
+
+    assert sentinel.read_text(encoding="utf-8") == "preserve on alias conflict"
+
+
+def test_scan_guard_rejects_nested_duplicate_addon_layout(tmp_path: Path) -> None:
+    build_module = load_build_module()
+    output = tmp_path / "FreeCAD" / "Mod" / "OpenCADBridge"
+    nested = output / "OpenCADBridge"
+    nested.mkdir(parents=True)
+
+    with pytest.raises(ValueError, match=r"OpenCADBridge.*OpenCADBridge"):
+        build_module.build_addon(output)
+
+    assert nested.is_dir()
+
+
 def test_staged_addon_imports_without_repo_pythonpath(tmp_path) -> None:
     build_module = load_build_module()
     addon_dir = build_module.build_addon(tmp_path / "OpenCADBridge")
@@ -24,9 +119,13 @@ def test_staged_addon_imports_without_repo_pythonpath(tmp_path) -> None:
     assert (addon_dir / "commands.py").exists()
     assert (addon_dir / "document_lifecycle.py").exists()
     assert (addon_dir / "gui_dispatcher.py").exists()
+    assert (addon_dir / "generation_state.py").exists()
     assert (addon_dir / "identity_session.py").exists()
+    assert (addon_dir / "object_listing_adapter.py").exists()
     assert (addon_dir / "readonly_adapter.py").exists()
+    assert (addon_dir / "response_encoding.py").exists()
     assert (addon_dir / "opencad_protocol" / "document.py").exists()
+    assert (addon_dir / "opencad_protocol" / "object_listing.py").exists()
     assert (addon_dir / "opencad_protocol").is_dir()
     assert not (addon_dir / "opencad_freecad_adapter").exists()
 
@@ -36,11 +135,16 @@ assert all('packages' not in path for path in sys.path)
 import OpenCADBridge.bridge_server as bridge_server
 import OpenCADBridge.commands
 import OpenCADBridge.document_lifecycle
+import OpenCADBridge.generation_state
 import OpenCADBridge.identity_session
+import OpenCADBridge.object_listing_adapter
 import OpenCADBridge.readonly_adapter
+import OpenCADBridge.response_encoding
 import opencad_protocol.document as document_protocol
+import opencad_protocol.object_listing as object_listing_protocol
 assert bridge_server.DEFAULT_BRIDGE_HOST == '127.0.0.1'
 assert document_protocol.DOCUMENT_GET_ACTIVE_METHOD == 'document.get_active'
+assert object_listing_protocol.DOCUMENT_LIST_OBJECTS_METHOD == 'document.list_objects'
 assert 'opencad_freecad_adapter' not in sys.modules
 """
     env = os.environ.copy()
@@ -215,9 +319,13 @@ assert workbench.toolbars == [("OpenCAD", ["OpenCAD_StartBridge", "OpenCAD_StopB
 assert "opencad_freecad_adapter" not in sys.modules
 assert "commands" in sys.modules
 assert "document_lifecycle" in sys.modules
+assert "generation_state" in sys.modules
 assert "identity_session" in sys.modules
+assert "object_listing_adapter" in sys.modules
 assert "readonly_adapter" in sys.modules
+assert "response_encoding" in sys.modules
 assert "opencad_protocol.document" in sys.modules
+assert "opencad_protocol.object_listing" in sys.modules
 """
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)
@@ -231,3 +339,32 @@ assert "opencad_protocol.document" in sys.modules
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def test_staged_critical_files_have_exact_source_sha256_parity(tmp_path) -> None:
+    build_module = load_build_module()
+    addon_dir = build_module.build_addon(tmp_path / "OpenCADBridge")
+    source_dir = Path("apps/freecad_addon/OpenCADBridge")
+    critical_files = (
+        "bridge_server.py",
+        "commands.py",
+        "document_lifecycle.py",
+        "generation_state.py",
+        "gui_dispatcher.py",
+        "identity_session.py",
+        "object_listing_adapter.py",
+        "readonly_adapter.py",
+        "response_encoding.py",
+    )
+
+    for filename in critical_files:
+        source_hash = hashlib.sha256((source_dir / filename).read_bytes()).hexdigest()
+        staged_hash = hashlib.sha256((addon_dir / filename).read_bytes()).hexdigest()
+        assert staged_hash == source_hash
+
+    protocol_source = Path("packages/protocol/opencad_protocol/object_listing.py")
+    protocol_staged = addon_dir / "opencad_protocol" / "object_listing.py"
+    assert (
+        hashlib.sha256(protocol_staged.read_bytes()).hexdigest()
+        == hashlib.sha256(protocol_source.read_bytes()).hexdigest()
+    )

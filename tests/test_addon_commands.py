@@ -8,6 +8,7 @@ from typing import Any, cast
 import pytest
 from opencad_freecad_adapter import BridgeClient, BridgeSettings
 from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD
+from opencad_protocol.object_listing import DOCUMENT_LIST_OBJECTS_METHOD
 from OpenCADBridge import InitGui, commands
 from OpenCADBridge.document_lifecycle import (
     DocumentLifecycleTracker,
@@ -540,7 +541,9 @@ def test_command_start_stop_owns_fresh_identity_session_and_static_operation(
         dispatcher_factory=factory,
     )
     first_identity = commands._get_identity_session()
+    first_coordinator = commands._get_coordinator()
     assert first_identity is not None
+    assert first_coordinator is not None
     first_identity_id = first_identity.identity_session_id
     commands.stop_bridge()
 
@@ -550,15 +553,19 @@ def test_command_start_stop_owns_fresh_identity_session_and_static_operation(
         dispatcher_factory=factory,
     )
     second_identity = commands._get_identity_session()
+    second_coordinator = commands._get_coordinator()
     assert second_identity is not None
+    assert second_coordinator is not None
 
     assert first.ok is True
     assert second.ok is True
     assert first_identity.is_active is False
+    assert first_coordinator.state.active is False
+    assert second_coordinator is not first_coordinator
     assert second_identity.identity_session_id != first_identity_id
     assert operation_sets == [
-        {DOCUMENT_GET_ACTIVE_METHOD},
-        {DOCUMENT_GET_ACTIVE_METHOD},
+        {DOCUMENT_GET_ACTIVE_METHOD, DOCUMENT_LIST_OBJECTS_METHOD},
+        {DOCUMENT_GET_ACTIVE_METHOD, DOCUMENT_LIST_OBJECTS_METHOD},
     ]
 
 

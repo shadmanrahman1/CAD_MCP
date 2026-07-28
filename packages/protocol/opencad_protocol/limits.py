@@ -4,6 +4,7 @@ from __future__ import annotations
 
 DOCUMENT_SUMMARY_SCHEMA_VERSION = "document-summary/0.1"
 OBJECT_SUMMARY_SCHEMA_VERSION = "object-summary/0.1"
+OBJECT_SUMMARY_COLLECTION_SCHEMA_VERSION = "object-summary-collection/0.1"
 DEPENDENCY_GRAPH_SCHEMA_VERSION = "dependency-graph/0.1"
 INSPECTION_ERROR_SCHEMA_VERSION = "inspection-error/0.1"
 

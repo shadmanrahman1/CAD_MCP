@@ -25,9 +25,13 @@ from opencad_protocol.limits import (
 from opencad_protocol.validation import ProtocolValidationError
 
 try:
+    from .gui_dispatcher import PreparedDispatchResult
     from .identity_session import IdentitySession, IdentitySessionError
+    from .response_encoding import encode_response_line
 except ImportError:  # Staged FreeCAD add-on imports modules from its root directory.
+    from gui_dispatcher import PreparedDispatchResult  # type: ignore
     from identity_session import IdentitySession, IdentitySessionError  # type: ignore
+    from response_encoding import encode_response_line  # type: ignore
 
 
 @dataclass(frozen=True)
@@ -48,15 +52,16 @@ def create_document_get_active_operation(
     freecad_module: Any,
     identity_session: IdentitySession,
     modified_state_reader: Callable[[Any], bool] | None = None,
-) -> Callable[[Any], dict[str, Any]]:
+) -> Callable[[Any], dict[str, Any] | PreparedDispatchResult]:
     """Bind the active-document operation to one runtime identity generation."""
 
-    def operation(request: Any) -> dict[str, Any]:
-        return inspect_active_document(
+    def operation(request: Any) -> dict[str, Any] | PreparedDispatchResult:
+        return _inspect_active_document(
             freecad_module=freecad_module,
             identity_session=identity_session,
             request_id=request.request_id,
             modified_state_reader=modified_state_reader,
+            prepare_result=True,
         )
 
     return operation
@@ -71,6 +76,35 @@ def inspect_active_document(
 ) -> dict[str, Any]:
     """Capture one stable active-document summary in at most two attempts."""
 
+    outcome = _inspect_active_document(
+        freecad_module=freecad_module,
+        identity_session=identity_session,
+        request_id=request_id,
+        modified_state_reader=modified_state_reader,
+        prepare_result=False,
+    )
+    if isinstance(outcome, PreparedDispatchResult):
+        state_change = outcome.state_change
+        committed = state_change.coordinator.replace_if_current(
+            state_change.base_state,
+            state_change.next_state,
+        )
+        if committed:
+            state_change.release_after_commit()
+            return outcome.result
+        state_change.discard()
+        return outcome.conflict_result
+    return outcome
+
+
+def _inspect_active_document(
+    *,
+    freecad_module: Any,
+    identity_session: IdentitySession,
+    request_id: str,
+    modified_state_reader: Callable[[Any], bool] | None,
+    prepare_result: bool,
+) -> dict[str, Any] | PreparedDispatchResult:
     try:
         identity_session.assert_owner_thread()
     except IdentitySessionError as exc:
@@ -158,14 +192,15 @@ def inspect_active_document(
             continue
 
         try:
-            document_id, snapshot_id = identity_session.resolve_document_snapshot(
+            batch = identity_session.prepare_document_snapshot(
                 first_document,
                 live_documents,
+                lifecycle=lifecycle,
             )
             summary = DocumentSummary(
-                document_id=document_id,
-                snapshot_id=snapshot_id,
-                identity_session_id=identity_session.identity_session_id,
+                document_id=batch.document_id,
+                snapshot_id=batch.snapshot_id,
+                identity_session_id=batch.identity_session_id,
                 internal_name=first_scalars.internal_name,
                 label=first_scalars.label,
                 is_active=True,
@@ -189,8 +224,36 @@ def inspect_active_document(
 
         result = envelope.model_dump(mode="json")["result"]
         if not isinstance(result, dict):
+            batch.discard()
             return _failure_payload(request_id, "schema_validation_failed")
-        return result
+        conflict_result = _failure_payload(request_id, "identity_generation_failed")
+        conflict_envelope = InspectionResultEnvelope(
+            request_id=request_id,
+            ok=False,
+            result=None,
+            error=inspection_error(
+                InspectionErrorCode.FREECAD_INSPECTION_FAILED,
+                "identity_generation_failed",
+            ),
+        )
+        prepared = PreparedDispatchResult(
+            result=result,
+            encoded_line=encode_response_line(envelope),
+            conflict_result=conflict_result,
+            conflict_encoded_line=encode_response_line(conflict_envelope),
+            state_change=batch,
+        )
+        if prepare_result:
+            return prepared
+        committed = batch.coordinator.replace_if_current(
+            batch.base_state,
+            batch.next_state,
+        )
+        if committed:
+            batch.release_after_commit()
+            return result
+        batch.discard()
+        return conflict_result
 
     if last_failure_code == "document_closed":
         return _error_payload(

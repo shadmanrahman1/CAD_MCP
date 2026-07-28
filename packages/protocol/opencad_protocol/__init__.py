@@ -43,6 +43,13 @@ from opencad_protocol.inspection_errors import (
     InspectionResultEnvelope,
     inspection_error,
 )
+from opencad_protocol.object_listing import (
+    DOCUMENT_LIST_OBJECTS_METHOD,
+    OBJECT_LISTING_ORDERING,
+    OBJECT_LISTING_RELATIONSHIP_SCOPE,
+    DocumentListObjectsRequest,
+    ObjectSummaryCollection,
+)
 from opencad_protocol.validation import ProtocolValidationError
 from opencad_protocol.version import BRIDGE_VERSION, PROTOCOL_VERSION
 
@@ -52,6 +59,7 @@ __all__ = [
     "DISPATCHER_PROBE_METHOD",
     "DISPATCHER_PROTOCOL_VERSION",
     "DOCUMENT_GET_ACTIVE_METHOD",
+    "DOCUMENT_LIST_OBJECTS_METHOD",
     "EDGE_DIRECTION_DEPENDENT_TO_DEPENDENCY",
     "GRAPH_ORDERING_OBJECT_ID_ASCENDING",
     "PROTOCOL_VERSION",
@@ -64,6 +72,7 @@ __all__ = [
     "DisconnectedConnectionStatus",
     "DocumentSessionId",
     "DocumentGetActiveRequest",
+    "DocumentListObjectsRequest",
     "DocumentSummary",
     "DispatcherProbeRequest",
     "DispatcherProbeResult",
@@ -76,6 +85,9 @@ __all__ = [
     "ObjectSessionId",
     "ObjectStatus",
     "ObjectSummary",
+    "ObjectSummaryCollection",
+    "OBJECT_LISTING_ORDERING",
+    "OBJECT_LISTING_RELATIONSHIP_SCOPE",
     "PageMetadata",
     "ProtocolValidationError",
     "RecomputeStatus",

@@ -11,7 +11,7 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any
+from typing import Any, Protocol
 
 from opencad_protocol.dispatcher import (
     DISPATCHER_PROBE_METHOD,
@@ -21,17 +21,20 @@ from opencad_protocol.dispatcher import (
 )
 from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD, DocumentGetActiveRequest
 from opencad_protocol.errors import BridgeErrorCode, ErrorDetails
+from opencad_protocol.object_listing import (
+    DOCUMENT_LIST_OBJECTS_METHOD,
+    DocumentListObjectsRequest,
+)
 from opencad_protocol.validation import ProtocolValidationError
 
 DEFAULT_DISPATCH_QUEUE_CAPACITY = 8
 DEFAULT_DISPATCH_SHUTDOWN_TIMEOUT_SECONDS = 1.0
 
-DispatchOperation = Callable[["DispatchRequest"], dict[str, Any]]
-
 
 class DispatchState(str, Enum):
     QUEUED = "queued"
     EXECUTING = "executing"
+    COMMITTING = "committing"
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELLED_BEFORE_EXECUTION = "cancelled_before_execution"
@@ -63,6 +66,50 @@ class DispatchRequest:
     payload: dict[str, Any]
     caller_was_gui_thread: bool
     deadline: float
+
+
+class PreparedStateChange(Protocol):
+    @property
+    def coordinator(self) -> Any: ...
+
+    @property
+    def base_state(self) -> Any: ...
+
+    @property
+    def next_state(self) -> Any: ...
+
+    def discard(self) -> None: ...
+
+    def release_after_commit(self) -> None: ...
+
+
+@dataclass(frozen=True)
+class PreparedDispatchResult:
+    result: dict[str, Any]
+    encoded_line: bytes
+    conflict_result: dict[str, Any]
+    conflict_encoded_line: bytes
+    state_change: PreparedStateChange
+
+
+DispatchOperation = Callable[
+    [DispatchRequest],
+    dict[str, Any] | PreparedDispatchResult,
+]
+
+
+@dataclass(frozen=True)
+class DispatchSubmission:
+    result: dict[str, Any]
+    encoded_line: bytes | None = None
+
+
+@dataclass(frozen=True)
+class _CompletionObservation:
+    result: dict[str, Any] | None
+    encoded_line: bytes | None
+    error: ErrorDetails | None
+    state: DispatchState
 
 
 @dataclass(frozen=True)
@@ -102,6 +149,7 @@ class _DispatchCompletion:
         self._lock = threading.Lock()
         self.state = DispatchState.QUEUED
         self.result: dict[str, Any] | None = None
+        self.encoded_line: bytes | None = None
         self.error: ErrorDetails | None = None
         self.history: list[DispatchState] = [DispatchState.QUEUED]
 
@@ -131,6 +179,52 @@ class _DispatchCompletion:
             self.history.append(self.state)
             self.event.set()
             return True
+
+    def complete_prepared(
+        self,
+        prepared: PreparedDispatchResult,
+        request: DispatchRequest,
+        current_generation_id: str,
+    ) -> bool:
+        committed = False
+        discard = False
+        with self._lock:
+            if self._is_terminal_locked():
+                discard = True
+            elif (
+                self.state != DispatchState.EXECUTING
+                or request.generation_id != current_generation_id
+            ):
+                self.state = DispatchState.RESULT_ABANDONED
+                self.error = _result_abandoned_error()
+                self.history.append(self.state)
+                self.event.set()
+                discard = True
+            elif time.monotonic() >= request.deadline:
+                self.state = DispatchState.RESULT_ABANDONED
+                self.error = _dispatcher_timeout_error()
+                self.history.append(self.state)
+                self.event.set()
+                discard = True
+            else:
+                self.state = DispatchState.COMMITTING
+                committed = prepared.state_change.coordinator.commit_prepared(
+                    prepared.state_change.base_state,
+                    prepared.state_change.next_state,
+                )
+                self.result = prepared.result if committed else prepared.conflict_result
+                self.encoded_line = (
+                    prepared.encoded_line if committed else prepared.conflict_encoded_line
+                )
+                self.state = DispatchState.COMPLETED
+                self.history.append(self.state)
+                self.event.set()
+                discard = not committed
+        if committed:
+            prepared.state_change.release_after_commit()
+        elif discard:
+            prepared.state_change.discard()
+        return committed
 
     def fail(self, error: ErrorDetails) -> bool:
         with self._lock:
@@ -173,9 +267,20 @@ class _DispatchCompletion:
             return True
 
     def cancel_or_abandon(self, cancel_error: ErrorDetails, abandon_error: ErrorDetails) -> bool:
+        observation = self.cancel_or_observe(cancel_error, abandon_error)
+        return observation.state in {
+            DispatchState.CANCELLED_BEFORE_EXECUTION,
+            DispatchState.RESULT_ABANDONED,
+        }
+
+    def cancel_or_observe(
+        self,
+        cancel_error: ErrorDetails,
+        abandon_error: ErrorDetails,
+    ) -> _CompletionObservation:
         with self._lock:
             if self._is_terminal_locked():
-                return False
+                return self._observation_locked()
             if self.state == DispatchState.EXECUTING:
                 self.state = DispatchState.RESULT_ABANDONED
                 self.error = abandon_error
@@ -184,7 +289,32 @@ class _DispatchCompletion:
                 self.error = cancel_error
             self.history.append(self.state)
             self.event.set()
-            return True
+            return self._observation_locked()
+
+    def expire_or_observe(self, timeout_error: ErrorDetails) -> _CompletionObservation:
+        with self._lock:
+            if self._is_terminal_locked():
+                return self._observation_locked()
+            if self.state == DispatchState.EXECUTING:
+                self.state = DispatchState.RESULT_ABANDONED
+            else:
+                self.state = DispatchState.TIMED_OUT_BEFORE_EXECUTION
+            self.error = timeout_error
+            self.history.append(self.state)
+            self.event.set()
+            return self._observation_locked()
+
+    def observe(self) -> _CompletionObservation:
+        with self._lock:
+            return self._observation_locked()
+
+    def _observation_locked(self) -> _CompletionObservation:
+        return _CompletionObservation(
+            result=self.result,
+            encoded_line=self.encoded_line,
+            error=self.error,
+            state=self.state,
+        )
 
     def _is_terminal_locked(self) -> bool:
         return self.state in {
@@ -299,6 +429,21 @@ class MainThreadDispatcher:
         request_id: str,
         timeout_seconds: float,
     ) -> dict[str, Any]:
+        return self.submit_with_metadata(
+            operation=operation,
+            payload=payload,
+            request_id=request_id,
+            timeout_seconds=timeout_seconds,
+        ).result
+
+    def submit_with_metadata(
+        self,
+        *,
+        operation: str,
+        payload: dict[str, Any],
+        request_id: str,
+        timeout_seconds: float,
+    ) -> DispatchSubmission:
         try:
             _validate_dispatch_payload(operation, payload)
         except ProtocolValidationError as exc:
@@ -366,25 +511,21 @@ class MainThreadDispatcher:
                 states=completion.states,
             ) from exc
 
-        remaining = deadline - time.monotonic()
-        if remaining <= 0 or not completion.event.wait(remaining):
-            timeout_error = _dispatcher_timeout_error()
-            if completion.state == DispatchState.EXECUTING:
-                completion.abandon_result(timeout_error)
-            else:
-                completion.time_out_before_execution(timeout_error)
-            self._remove_pending(dispatch_id)
-            raise DispatcherSubmissionError(
-                completion.error or _dispatcher_timeout_error(),
-                dispatch_id=dispatch_id,
-                states=completion.states,
-            )
-
+        remaining = max(0.0, deadline - time.monotonic())
+        signalled = completion.event.wait(remaining)
+        observation = (
+            completion.observe()
+            if signalled
+            else completion.expire_or_observe(_dispatcher_timeout_error())
+        )
         self._remove_pending(dispatch_id)
-        if completion.result is not None and completion.state == DispatchState.COMPLETED:
-            return completion.result
+        if observation.result is not None and observation.state == DispatchState.COMPLETED:
+            return DispatchSubmission(
+                result=observation.result,
+                encoded_line=observation.encoded_line,
+            )
         raise DispatcherSubmissionError(
-            completion.error or _dispatcher_unavailable_error(),
+            observation.error or _dispatcher_unavailable_error(),
             dispatch_id=dispatch_id,
             states=completion.states,
         )
@@ -427,9 +568,16 @@ class MainThreadDispatcher:
 
             try:
                 result = operation(request)
-                if not isinstance(result, dict):
+                if isinstance(result, PreparedDispatchResult):
+                    completion.complete_prepared(
+                        result,
+                        request,
+                        self._generation_id,
+                    )
+                elif isinstance(result, dict):
+                    completion.complete(result)
+                else:
                     raise TypeError("dispatcher operation returned non-object")
-                completion.complete(result)
             except Exception:
                 completion.fail(
                     ErrorDetails(
@@ -601,3 +749,5 @@ def _validate_dispatch_payload(operation: str, payload: dict[str, Any]) -> None:
         DispatcherProbeRequest.model_validate(payload)
     elif operation == DOCUMENT_GET_ACTIVE_METHOD:
         DocumentGetActiveRequest.model_validate(payload)
+    elif operation == DOCUMENT_LIST_OBJECTS_METHOD:
+        DocumentListObjectsRequest.model_validate(payload)

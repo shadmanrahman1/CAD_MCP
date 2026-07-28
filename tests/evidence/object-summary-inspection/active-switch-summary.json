@@ -1,0 +1,13 @@
+{
+  "fixture": "active_switch_between_capture_phases",
+  "operation": "document.list_objects",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "result_kind": "stable_success",
+  "bounded_attempt_count": 1,
+  "mixed_document_data": false,
+  "late_success": false,
+  "attempted_near_capture": true,
+  "target_document_object_count": 3
+}
