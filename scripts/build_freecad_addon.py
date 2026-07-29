@@ -19,6 +19,8 @@ ADDON_FILES = (
     "README.md",
     "bridge_server.py",
     "commands.py",
+    "dependency_cleanup.py",
+    "dependency_graph_adapter.py",
     "document_lifecycle.py",
     "generation_state.py",
     "gui_dispatcher.py",

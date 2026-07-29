@@ -221,6 +221,11 @@ def test_observer_backed_non_weakref_proxy_inspects_and_reopens_with_new_id() ->
 
     first = DocumentSummary.model_validate(_inspect(freecad, session, "first"))
     cast(Any, freecad.observers[0]).slotDeletedDocument(document)
+    reopened = _NoWeakReferenceDocument()
+    freecad._active_sequence = cast(list[object | None], [reopened])
+    freecad._active_index = 0
+    freecad._live_documents = cast(list[object], [reopened])
+    cast(Any, freecad.observers[0]).slotCreatedDocument(reopened)
     second = DocumentSummary.model_validate(_inspect(freecad, session, "second"))
 
     assert second.document_id != first.document_id

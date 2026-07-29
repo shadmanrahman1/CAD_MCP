@@ -1,0 +1,20 @@
+{
+  "fixture": "no_active_document",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "response": {
+    "protocol_version": "0.1",
+    "request_id": "no-active",
+    "ok": false,
+    "result": null,
+    "error": {
+      "schema_version": "inspection-error/0.1",
+      "code": "NO_ACTIVE_DOCUMENT",
+      "retryable": true,
+      "message_code": "no_active_document"
+    }
+  },
+  "response_line_bytes_including_newline": 208
+}

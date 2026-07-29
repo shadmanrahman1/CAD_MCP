@@ -1,0 +1,17 @@
+{
+  "fixture": "api_capability_map",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "production_api": "OutList",
+  "out_list_present": true,
+  "out_list_exact_builtin_sequence": true,
+  "direct_non_recursive_observation": true,
+  "reads_non_mutating": true,
+  "callback_revision_advanced": true,
+  "in_list_read_by_production": false,
+  "recursive_api_read_by_production": false,
+  "observed_concrete_type": "list",
+  "indexable": true
+}

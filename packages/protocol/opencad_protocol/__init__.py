@@ -8,6 +8,10 @@ from opencad_protocol.dependency_graph import (
     DependencyGraphSummary,
     DependencyNode,
 )
+from opencad_protocol.dependency_inspection import (
+    DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+    DocumentGetDependencyGraphRequest,
+)
 from opencad_protocol.dispatcher import (
     DISPATCHER_PROBE_METHOD,
     DISPATCHER_PROTOCOL_VERSION,
@@ -59,6 +63,7 @@ __all__ = [
     "DISPATCHER_PROBE_METHOD",
     "DISPATCHER_PROTOCOL_VERSION",
     "DOCUMENT_GET_ACTIVE_METHOD",
+    "DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD",
     "DOCUMENT_LIST_OBJECTS_METHOD",
     "EDGE_DIRECTION_DEPENDENT_TO_DEPENDENCY",
     "GRAPH_ORDERING_OBJECT_ID_ASCENDING",
@@ -72,6 +77,7 @@ __all__ = [
     "DisconnectedConnectionStatus",
     "DocumentSessionId",
     "DocumentGetActiveRequest",
+    "DocumentGetDependencyGraphRequest",
     "DocumentListObjectsRequest",
     "DocumentSummary",
     "DispatcherProbeRequest",

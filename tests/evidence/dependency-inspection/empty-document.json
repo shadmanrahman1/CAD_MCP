@@ -1,0 +1,48 @@
+{
+  "fixture": "empty_document",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "response": {
+    "protocol_version": "0.1",
+    "request_id": "empty_document",
+    "ok": true,
+    "result": {
+      "schema_version": "dependency-graph/0.1",
+      "document_id": "doc_OhdRhjCotqrf0etj9auOXQ",
+      "snapshot_id": "snap_ukVmrUtUQeN3lXgkFf3U0w",
+      "edge_direction": "dependent_to_dependency",
+      "nodes": [],
+      "edges": [],
+      "page": {
+        "limit": 500,
+        "returned_count": 0,
+        "pagination_supported": false,
+        "next_cursor": null
+      },
+      "truncation": {
+        "truncated": false,
+        "object_limit_reached": false,
+        "edge_limit_reached": false,
+        "omitted_node_count": null,
+        "omitted_edge_count": null
+      },
+      "ordering": "object_id_ascending"
+    },
+    "error": null
+  },
+  "capture": {
+    "total_object_count": 0,
+    "returned_native_object_ids": [],
+    "known_direct_relations": []
+  },
+  "response_line_bytes_including_newline": 545,
+  "performance": {
+    "elapsed_ms": 719.549,
+    "heartbeat_sample_count": 12,
+    "maximum_gap_ms": 110.0,
+    "returned_node_count": 0,
+    "returned_edge_count": 0
+  }
+}

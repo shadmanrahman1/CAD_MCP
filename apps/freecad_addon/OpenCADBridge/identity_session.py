@@ -180,6 +180,7 @@ class PreparedObjectBatch:
                     document_ref=item.lifecycle.document_ref,
                     epoch=item.lifecycle.epoch,
                     document_epoch=item.lifecycle.document_epoch,
+                    internal_name_at_registration=item.internal_name,
                     state=LifecycleState.LIVE,
                 ),
             )
@@ -409,6 +410,19 @@ class IdentitySession:
         if base is not self._coordinator.state or not base.active:
             raise IdentitySessionError("identity_generation_failed")
         if not base.object_lifecycle_available:
+            raise IdentitySessionError("object_lifecycle_unavailable")
+        if any(
+            lifecycle.provisional
+            and (
+                any(tombstone.object_ref() is object_proxy for tombstone in base.object_tombstones)
+                or any(
+                    candidate.object_ref() is object_proxy
+                    for candidate in base.object_recreate_candidates
+                )
+            )
+            for object_proxy, lifecycle, _internal_name in candidates
+        ):
+            self._coordinator.fail_capabilities(document=False, objects=True)
             raise IdentitySessionError("object_lifecycle_unavailable")
         identity_session_id = base.identity_session_id
         if identity_session_id is None:

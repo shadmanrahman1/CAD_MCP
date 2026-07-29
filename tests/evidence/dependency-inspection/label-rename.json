@@ -1,0 +1,16 @@
+{
+  "fixture": "label_rename",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "before": {
+    "object_id": "obj_lv7fK3HLwuEuxL7bEwexqQ",
+    "snapshot_id": "snap_0QQ9LwbGzMvbtr8EJ3ulcw"
+  },
+  "after": {
+    "object_id": "obj_lv7fK3HLwuEuxL7bEwexqQ",
+    "snapshot_id": "snap_gN5X1u1TyqW470JJi0ex_w"
+  },
+  "label_changed": true
+}

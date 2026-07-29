@@ -6,6 +6,12 @@ Accepted and frozen for 006D. Real FreeCAD 1.1.1 lifecycle, prepared
 completion, exact encoding, timeout/Stop ordering, and object identity
 validation passed on 2026-07-28.
 
+Extended for 006E dependency inspection on 2026-07-29. The extension preserves
+the same coordinator, prepared-completion path, and lock order. Real FreeCAD
+1.1.1 validation passed for dependency capture, lifecycle callbacks,
+Stop/Start generation isolation, prepared-result abandonment, and cleanup.
+The extension is frozen by tag `dependency-inspection-v0.6.0`.
+
 ## Context
 
 006C assigned document and snapshot IDs inside the GUI operation before the
@@ -50,9 +56,10 @@ sanitized conflict outcome without a swap. No FreeCAD API, random source,
 schema validation, encoding, Qt call, socket write, or logging occurs in the
 coordinator critical section.
 
-Both `document.get_active` and `document.list_objects` use this completion
-protocol. Generic bridge errors remain `ResponseEnvelope`; domain success and
-inspection errors remain top-level `InspectionResultEnvelope`.
+`document.get_active`, `document.list_objects`, and
+`document.get_dependency_graph` use this completion protocol. Generic bridge
+errors remain `ResponseEnvelope`; domain success and inspection errors remain
+top-level `InspectionResultEnvelope`.
 
 ## Object Lifecycle
 
@@ -74,6 +81,35 @@ frozen 006C active-document inspection remain available.
 Weak references are preferred. Clearable strong references are allowed only
 while the observer is attached and healthy. Object IDs are never derived from
 Name, Label, path, index, repr, memory address, hash, timestamp, or UUID text.
+
+## Dependency Revision And Cleanup
+
+Every valid current-generation object-change callback advances the shared
+generation revision. This conservatively invalidates a dependency graph
+prepared before the callback, regardless of which property name FreeCAD
+reports. Only a `Name` callback removes the object's identity entry. Label and
+other callbacks therefore preserve a valid object ID while still preventing a
+stale prepared graph from committing.
+
+Dependency capture uses default direct `OutList` membership only. Candidate
+objects use the existing prepared object batch. A same-document target outside
+the returned candidate prefix receives a bounded provisional lifecycle handle
+for exact membership and liveness checks, but no object ID.
+
+Two one-shot cleanup leases cover references before and after prepared-result
+handoff:
+
+- candidate provisional references move from `HANDLES` to either `DELEGATED`
+  or `CLEARED`;
+- outside-target provisional references move from `ATTEMPT` to either `GRAPH`
+  or `CLEARED`;
+- the graph state-change wrapper claims `GRAPH -> CLEARED` exactly once before
+  choosing one inner discard or release operation;
+- repeated or mixed cleanup calls are no-ops after the first claim.
+
+These leases add no lock or commit path. The dispatcher completion lock and
+generation coordinator remain the only nested critical section, and no
+FreeCAD proxy is dereferenced there.
 
 ## Response Encoding
 
@@ -97,6 +133,10 @@ failure does not trigger a replacement envelope.
 - A timed-out, stopped, discarded, or revision-conflicted request commits no
   newly prepared IDs.
 - Existing valid mappings survive later truncation that omits their objects.
+- Relationship-relevant callbacks conflict with an in-flight prepared graph
+  without rotating identity unless the object's `Name` changed.
+- Outside-prefix dependency targets cannot leak provisional strong references
+  or enter committed identity state.
 - Observer transitions and accepted identity mappings cannot diverge across
   separate state revisions.
 - 006C gains the same atomic publication behavior without a wire-contract

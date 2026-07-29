@@ -1,0 +1,25 @@
+{
+  "fixture": "identity_lifecycle",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "before": {
+    "document_id": "doc_uKSm5PV1B1UY1-sxgMHhfA",
+    "object_id": "obj_lv7fK3HLwuEuxL7bEwexqQ",
+    "snapshot_id": "snap_0QQ9LwbGzMvbtr8EJ3ulcw"
+  },
+  "after_label_change": {
+    "document_id": "doc_uKSm5PV1B1UY1-sxgMHhfA",
+    "object_id": "obj_lv7fK3HLwuEuxL7bEwexqQ",
+    "snapshot_id": "snap_gN5X1u1TyqW470JJi0ex_w"
+  },
+  "after_delete_recreate": {
+    "document_id": "doc_uKSm5PV1B1UY1-sxgMHhfA",
+    "object_id": "obj_6MUoNt_ygsQR90Pi9hTITg",
+    "snapshot_id": "snap_4Q43iu5bKRgHvVBbnI8tlA"
+  },
+  "graph_list_ids_aligned": true,
+  "name_change_invalidated_identity": true,
+  "callback_revision_advanced": true
+}

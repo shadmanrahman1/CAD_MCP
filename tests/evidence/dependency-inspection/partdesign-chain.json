@@ -1,0 +1,228 @@
+{
+  "fixture": "partdesign_chain",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "response": {
+    "protocol_version": "0.1",
+    "request_id": "partdesign_chain",
+    "ok": true,
+    "result": {
+      "schema_version": "dependency-graph/0.1",
+      "document_id": "doc_EmOqzxh3pg2lfWEEXASIUA",
+      "snapshot_id": "snap_Yg6C8iTdQN_Pexb-9RlOLQ",
+      "edge_direction": "dependent_to_dependency",
+      "nodes": [
+        {
+          "object_id": "obj_7gAr8fvBQfQtFRUa3oJ_Zw",
+          "document_id": "doc_EmOqzxh3pg2lfWEEXASIUA",
+          "label": "Body",
+          "type_id": "PartDesign::Body"
+        },
+        {
+          "object_id": "obj_CDnha5933j0Xy1fhvtjzXQ",
+          "document_id": "doc_EmOqzxh3pg2lfWEEXASIUA",
+          "label": "XZ-plane",
+          "type_id": "App::Plane"
+        },
+        {
+          "object_id": "obj_D8Mht-wxBBOkwCDvsqJERQ",
+          "document_id": "doc_EmOqzxh3pg2lfWEEXASIUA",
+          "label": "X-axis",
+          "type_id": "App::Line"
+        },
+        {
+          "object_id": "obj_SF2tPx3a4RCpvj35Yv56ng",
+          "document_id": "doc_EmOqzxh3pg2lfWEEXASIUA",
+          "label": "Origin001",
+          "type_id": "App::Point"
+        },
+        {
+          "object_id": "obj_UBAobTAdU44o-c9SmYZZOA",
+          "document_id": "doc_EmOqzxh3pg2lfWEEXASIUA",
+          "label": "Z-axis",
+          "type_id": "App::Line"
+        },
+        {
+          "object_id": "obj_Xs38WgzB2Pwm7-KzKHvTJA",
+          "document_id": "doc_EmOqzxh3pg2lfWEEXASIUA",
+          "label": "Y-axis",
+          "type_id": "App::Line"
+        },
+        {
+          "object_id": "obj_Y_w0keQSG09Y1BTq-GW9VA",
+          "document_id": "doc_EmOqzxh3pg2lfWEEXASIUA",
+          "label": "YZ-plane",
+          "type_id": "App::Plane"
+        },
+        {
+          "object_id": "obj_pRnTlUlnPajuP6jfoAmArA",
+          "document_id": "doc_EmOqzxh3pg2lfWEEXASIUA",
+          "label": "Origin",
+          "type_id": "App::Origin"
+        },
+        {
+          "object_id": "obj_puCshN81qd_LlfGY50ZQwA",
+          "document_id": "doc_EmOqzxh3pg2lfWEEXASIUA",
+          "label": "Sketch",
+          "type_id": "PartDesign::Feature"
+        },
+        {
+          "object_id": "obj_u068HCkmv40rfZwb-I22gA",
+          "document_id": "doc_EmOqzxh3pg2lfWEEXASIUA",
+          "label": "Pad",
+          "type_id": "PartDesign::Feature"
+        },
+        {
+          "object_id": "obj_xqM2ZZcUE5_bOFYh1yYrug",
+          "document_id": "doc_EmOqzxh3pg2lfWEEXASIUA",
+          "label": "XY-plane",
+          "type_id": "App::Plane"
+        }
+      ],
+      "edges": [
+        {
+          "source_object_id": "obj_7gAr8fvBQfQtFRUa3oJ_Zw",
+          "target_object_id": "obj_pRnTlUlnPajuP6jfoAmArA",
+          "relation": "depends_on"
+        },
+        {
+          "source_object_id": "obj_7gAr8fvBQfQtFRUa3oJ_Zw",
+          "target_object_id": "obj_puCshN81qd_LlfGY50ZQwA",
+          "relation": "depends_on"
+        },
+        {
+          "source_object_id": "obj_7gAr8fvBQfQtFRUa3oJ_Zw",
+          "target_object_id": "obj_u068HCkmv40rfZwb-I22gA",
+          "relation": "depends_on"
+        },
+        {
+          "source_object_id": "obj_pRnTlUlnPajuP6jfoAmArA",
+          "target_object_id": "obj_CDnha5933j0Xy1fhvtjzXQ",
+          "relation": "depends_on"
+        },
+        {
+          "source_object_id": "obj_pRnTlUlnPajuP6jfoAmArA",
+          "target_object_id": "obj_D8Mht-wxBBOkwCDvsqJERQ",
+          "relation": "depends_on"
+        },
+        {
+          "source_object_id": "obj_pRnTlUlnPajuP6jfoAmArA",
+          "target_object_id": "obj_SF2tPx3a4RCpvj35Yv56ng",
+          "relation": "depends_on"
+        },
+        {
+          "source_object_id": "obj_pRnTlUlnPajuP6jfoAmArA",
+          "target_object_id": "obj_UBAobTAdU44o-c9SmYZZOA",
+          "relation": "depends_on"
+        },
+        {
+          "source_object_id": "obj_pRnTlUlnPajuP6jfoAmArA",
+          "target_object_id": "obj_Xs38WgzB2Pwm7-KzKHvTJA",
+          "relation": "depends_on"
+        },
+        {
+          "source_object_id": "obj_pRnTlUlnPajuP6jfoAmArA",
+          "target_object_id": "obj_Y_w0keQSG09Y1BTq-GW9VA",
+          "relation": "depends_on"
+        },
+        {
+          "source_object_id": "obj_pRnTlUlnPajuP6jfoAmArA",
+          "target_object_id": "obj_xqM2ZZcUE5_bOFYh1yYrug",
+          "relation": "depends_on"
+        },
+        {
+          "source_object_id": "obj_u068HCkmv40rfZwb-I22gA",
+          "target_object_id": "obj_puCshN81qd_LlfGY50ZQwA",
+          "relation": "depends_on"
+        }
+      ],
+      "page": {
+        "limit": 500,
+        "returned_count": 11,
+        "pagination_supported": false,
+        "next_cursor": null
+      },
+      "truncation": {
+        "truncated": false,
+        "object_limit_reached": false,
+        "edge_limit_reached": false,
+        "omitted_node_count": null,
+        "omitted_edge_count": null
+      },
+      "ordering": "object_id_ascending"
+    },
+    "error": null
+  },
+  "capture": {
+    "total_object_count": 11,
+    "returned_native_object_ids": [
+      "obj_7gAr8fvBQfQtFRUa3oJ_Zw",
+      "obj_pRnTlUlnPajuP6jfoAmArA",
+      "obj_D8Mht-wxBBOkwCDvsqJERQ",
+      "obj_Xs38WgzB2Pwm7-KzKHvTJA",
+      "obj_UBAobTAdU44o-c9SmYZZOA",
+      "obj_xqM2ZZcUE5_bOFYh1yYrug",
+      "obj_CDnha5933j0Xy1fhvtjzXQ",
+      "obj_Y_w0keQSG09Y1BTq-GW9VA",
+      "obj_SF2tPx3a4RCpvj35Yv56ng",
+      "obj_puCshN81qd_LlfGY50ZQwA",
+      "obj_u068HCkmv40rfZwb-I22gA"
+    ],
+    "known_direct_relations": [
+      {
+        "source_native_index": 0,
+        "target_native_index": 1
+      },
+      {
+        "source_native_index": 0,
+        "target_native_index": 9
+      },
+      {
+        "source_native_index": 0,
+        "target_native_index": 10
+      },
+      {
+        "source_native_index": 1,
+        "target_native_index": 2
+      },
+      {
+        "source_native_index": 1,
+        "target_native_index": 3
+      },
+      {
+        "source_native_index": 1,
+        "target_native_index": 4
+      },
+      {
+        "source_native_index": 1,
+        "target_native_index": 5
+      },
+      {
+        "source_native_index": 1,
+        "target_native_index": 6
+      },
+      {
+        "source_native_index": 1,
+        "target_native_index": 7
+      },
+      {
+        "source_native_index": 1,
+        "target_native_index": 8
+      },
+      {
+        "source_native_index": 10,
+        "target_native_index": 9
+      }
+    ]
+  },
+  "response_line_bytes_including_newline": 3300,
+  "performance": {
+    "elapsed_ms": 475.604,
+    "heartbeat_sample_count": 9,
+    "maximum_gap_ms": 63.0,
+    "returned_node_count": 11,
+    "returned_edge_count": 11
+  }
+}

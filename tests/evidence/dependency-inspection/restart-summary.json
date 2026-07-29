@@ -1,0 +1,25 @@
+{
+  "fixture": "restart",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "before": {
+    "identity_session_id": "ids_xYSo10HG7rn-OyGySGg0Og",
+    "document_id": "doc_GO0i8i3thsFrSX8AOSupUg",
+    "object_id": "obj_TPft6cRgmSJ5rU4ni66pHw"
+  },
+  "after": {
+    "identity_session_id": "ids_ZMB3gRZTnAt0o4Tm5Z5bJw",
+    "document_id": "doc_8_RaMVJPNTKvbsu1TCre2A",
+    "object_id": "obj_Rb-3gOKgpmNHOnL16St85w"
+  },
+  "coordinator_changed": true,
+  "dispatcher_changed": true,
+  "server_changed": true,
+  "observer_changed": true,
+  "old_generation_result_delivered": false,
+  "listener_count_after_stop": 0,
+  "observer_detached": true,
+  "process_cleanup_complete": true
+}

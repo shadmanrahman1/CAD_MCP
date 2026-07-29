@@ -1,0 +1,76 @@
+{
+  "fixture": "duplicate_dedup",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "response": {
+    "protocol_version": "0.1",
+    "request_id": "duplicate_dedup",
+    "ok": true,
+    "result": {
+      "schema_version": "dependency-graph/0.1",
+      "document_id": "doc_yTSmINGcwhI0n3y1_z1Z_A",
+      "snapshot_id": "snap_6cN-CVcOiGLl9i6RjfW_JA",
+      "edge_direction": "dependent_to_dependency",
+      "nodes": [
+        {
+          "object_id": "obj_mnq_sCBjy4YxJbOtpbtq9A",
+          "document_id": "doc_yTSmINGcwhI0n3y1_z1Z_A",
+          "label": "Target",
+          "type_id": "Part::Feature"
+        },
+        {
+          "object_id": "obj_w2AdWin5gWuLEe7ghkSmYA",
+          "document_id": "doc_yTSmINGcwhI0n3y1_z1Z_A",
+          "label": "Source",
+          "type_id": "Part::Feature"
+        }
+      ],
+      "edges": [
+        {
+          "source_object_id": "obj_w2AdWin5gWuLEe7ghkSmYA",
+          "target_object_id": "obj_mnq_sCBjy4YxJbOtpbtq9A",
+          "relation": "depends_on"
+        }
+      ],
+      "page": {
+        "limit": 500,
+        "returned_count": 2,
+        "pagination_supported": false,
+        "next_cursor": null
+      },
+      "truncation": {
+        "truncated": false,
+        "object_limit_reached": false,
+        "edge_limit_reached": false,
+        "omitted_node_count": null,
+        "omitted_edge_count": null
+      },
+      "ordering": "object_id_ascending"
+    },
+    "error": null
+  },
+  "capture": {
+    "total_object_count": 2,
+    "returned_native_object_ids": [
+      "obj_mnq_sCBjy4YxJbOtpbtq9A",
+      "obj_w2AdWin5gWuLEe7ghkSmYA"
+    ],
+    "known_direct_relations": [
+      {
+        "source_native_index": 1,
+        "target_native_index": 0
+      }
+    ]
+  },
+  "response_line_bytes_including_newline": 924,
+  "performance": {
+    "elapsed_ms": 368.167,
+    "heartbeat_sample_count": 8,
+    "maximum_gap_ms": 63.0,
+    "returned_node_count": 2,
+    "returned_edge_count": 1
+  },
+  "raw_relation_count": 2
+}

@@ -7,6 +7,7 @@ from typing import Any, cast
 
 import pytest
 from opencad_freecad_adapter import BridgeClient, BridgeSettings
+from opencad_protocol.dependency_inspection import DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD
 from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD
 from opencad_protocol.object_listing import DOCUMENT_LIST_OBJECTS_METHOD
 from OpenCADBridge import InitGui, commands
@@ -564,8 +565,16 @@ def test_command_start_stop_owns_fresh_identity_session_and_static_operation(
     assert second_coordinator is not first_coordinator
     assert second_identity.identity_session_id != first_identity_id
     assert operation_sets == [
-        {DOCUMENT_GET_ACTIVE_METHOD, DOCUMENT_LIST_OBJECTS_METHOD},
-        {DOCUMENT_GET_ACTIVE_METHOD, DOCUMENT_LIST_OBJECTS_METHOD},
+        {
+            DOCUMENT_GET_ACTIVE_METHOD,
+            DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+            DOCUMENT_LIST_OBJECTS_METHOD,
+        },
+        {
+            DOCUMENT_GET_ACTIVE_METHOD,
+            DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+            DOCUMENT_LIST_OBJECTS_METHOD,
+        },
     ]
 
 

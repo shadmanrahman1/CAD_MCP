@@ -1,0 +1,61 @@
+{
+  "fixture": "non_mutation_after",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "comparison_id": "dependency-comparison-006e",
+  "observations": {
+    "active_document": "OC006EHeterogeneous",
+    "document_name": "OC006EHeterogeneous",
+    "document_label": "OC006EHeterogeneous",
+    "object_count": 3,
+    "native_membership_order": [
+      "BoxTarget",
+      "LinkedFeature",
+      "Isolated"
+    ],
+    "direct_relationship_fingerprint": [
+      "1>0"
+    ],
+    "modified_state": "not_observable",
+    "gui_selection": [],
+    "active_workbench": "OpenCADBridgeWorkbench",
+    "recompute_state": "unknown",
+    "undo_transaction_state": "not_observable"
+  },
+  "extended_observations": {
+    "open_document_set": [
+      "OC006EHeterogeneous"
+    ],
+    "objects": [
+      {
+        "native_index": 0,
+        "name": "BoxTarget",
+        "label": "BoxTarget",
+        "type_id": "Part::Box",
+        "visibility": true
+      },
+      {
+        "native_index": 1,
+        "name": "LinkedFeature",
+        "label": "LinkedFeature",
+        "type_id": "Part::Feature",
+        "visibility": true
+      },
+      {
+        "native_index": 2,
+        "name": "Isolated",
+        "label": "Isolated",
+        "type_id": "Part::Feature",
+        "visibility": true
+      }
+    ],
+    "out_list_types": [
+      "list"
+    ]
+  },
+  "mutation_detected": false,
+  "observable_differences": [],
+  "inspected_response_ok": true
+}

@@ -28,6 +28,9 @@ try:
         BridgeServerConfig,
         OpenCADBridgeServer,
     )
+    from .dependency_graph_adapter import (
+        create_document_get_dependency_graph_operation,
+    )
     from .document_lifecycle import (
         DocumentLifecycleTracker,
         FreeCADLifecycleObserverBinding,
@@ -44,6 +47,9 @@ except ImportError:  # Staged FreeCAD add-on imports modules from its root direc
         BridgeServerConfig,
         OpenCADBridgeServer,
     )
+    from dependency_graph_adapter import (  # type: ignore
+        create_document_get_dependency_graph_operation,
+    )
     from document_lifecycle import (  # type: ignore
         DocumentLifecycleTracker,
         FreeCADLifecycleObserverBinding,
@@ -58,6 +64,7 @@ except ImportError:  # Staged FreeCAD add-on imports modules from its root direc
     from object_listing_adapter import create_document_list_objects_operation  # type: ignore
     from readonly_adapter import create_document_get_active_operation  # type: ignore
 
+from opencad_protocol.dependency_inspection import DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD
 from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD
 from opencad_protocol.handshake import BridgeHandshakeResult
 from opencad_protocol.object_listing import DOCUMENT_LIST_OBJECTS_METHOD
@@ -229,6 +236,14 @@ def start_bridge_from_environment(
                 identity_session,
                 lifecycle_tracker,
                 modified_state_reader,
+            ),
+            DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD: (
+                create_document_get_dependency_graph_operation(
+                    freecad_runtime,
+                    identity_session,
+                    lifecycle_tracker,
+                    modified_state_reader,
+                )
             ),
         }
         if dispatcher_factory is not None:

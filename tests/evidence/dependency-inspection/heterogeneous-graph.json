@@ -1,0 +1,82 @@
+{
+  "fixture": "heterogeneous_graph",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "response": {
+    "protocol_version": "0.1",
+    "request_id": "heterogeneous_graph",
+    "ok": true,
+    "result": {
+      "schema_version": "dependency-graph/0.1",
+      "document_id": "doc_xkQG6VSIqSK-cAf056aA1w",
+      "snapshot_id": "snap_EdP5P7_f9dVGLEzQfBYxHA",
+      "edge_direction": "dependent_to_dependency",
+      "nodes": [
+        {
+          "object_id": "obj_E6DYZ9XJh85zMdnpTHvvhw",
+          "document_id": "doc_xkQG6VSIqSK-cAf056aA1w",
+          "label": "Isolated",
+          "type_id": "Part::Feature"
+        },
+        {
+          "object_id": "obj_EOqv7ibPXE276xYgZHMrSg",
+          "document_id": "doc_xkQG6VSIqSK-cAf056aA1w",
+          "label": "LinkedFeature",
+          "type_id": "Part::Feature"
+        },
+        {
+          "object_id": "obj_LEvoXbr5XA4LXh3pUB9Evw",
+          "document_id": "doc_xkQG6VSIqSK-cAf056aA1w",
+          "label": "BoxTarget",
+          "type_id": "Part::Box"
+        }
+      ],
+      "edges": [
+        {
+          "source_object_id": "obj_EOqv7ibPXE276xYgZHMrSg",
+          "target_object_id": "obj_LEvoXbr5XA4LXh3pUB9Evw",
+          "relation": "depends_on"
+        }
+      ],
+      "page": {
+        "limit": 500,
+        "returned_count": 3,
+        "pagination_supported": false,
+        "next_cursor": null
+      },
+      "truncation": {
+        "truncated": false,
+        "object_limit_reached": false,
+        "edge_limit_reached": false,
+        "omitted_node_count": null,
+        "omitted_edge_count": null
+      },
+      "ordering": "object_id_ascending"
+    },
+    "error": null
+  },
+  "capture": {
+    "total_object_count": 3,
+    "returned_native_object_ids": [
+      "obj_LEvoXbr5XA4LXh3pUB9Evw",
+      "obj_EOqv7ibPXE276xYgZHMrSg",
+      "obj_E6DYZ9XJh85zMdnpTHvvhw"
+    ],
+    "known_direct_relations": [
+      {
+        "source_native_index": 1,
+        "target_native_index": 0
+      }
+    ]
+  },
+  "response_line_bytes_including_newline": 1065,
+  "performance": {
+    "elapsed_ms": 387.39,
+    "heartbeat_sample_count": 8,
+    "maximum_gap_ms": 63.0,
+    "returned_node_count": 3,
+    "returned_edge_count": 1
+  }
+}

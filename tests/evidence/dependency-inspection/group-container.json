@@ -1,0 +1,91 @@
+{
+  "fixture": "group_container",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "response": {
+    "protocol_version": "0.1",
+    "request_id": "group_container",
+    "ok": true,
+    "result": {
+      "schema_version": "dependency-graph/0.1",
+      "document_id": "doc_gm8YRy0uIch040qWIjM8iA",
+      "snapshot_id": "snap_QydBEqHS61jrzhk46zUFOg",
+      "edge_direction": "dependent_to_dependency",
+      "nodes": [
+        {
+          "object_id": "obj_149xOaIR7a7xU7DDUQnB9Q",
+          "document_id": "doc_gm8YRy0uIch040qWIjM8iA",
+          "label": "Group",
+          "type_id": "App::DocumentObjectGroup"
+        },
+        {
+          "object_id": "obj_hLUegyvitjB_uNABeO8R1Q",
+          "document_id": "doc_gm8YRy0uIch040qWIjM8iA",
+          "label": "ChildB",
+          "type_id": "Part::Feature"
+        },
+        {
+          "object_id": "obj_itXs-t3zX5v8HnhCm23qcQ",
+          "document_id": "doc_gm8YRy0uIch040qWIjM8iA",
+          "label": "ChildA",
+          "type_id": "Part::Feature"
+        }
+      ],
+      "edges": [
+        {
+          "source_object_id": "obj_149xOaIR7a7xU7DDUQnB9Q",
+          "target_object_id": "obj_hLUegyvitjB_uNABeO8R1Q",
+          "relation": "depends_on"
+        },
+        {
+          "source_object_id": "obj_149xOaIR7a7xU7DDUQnB9Q",
+          "target_object_id": "obj_itXs-t3zX5v8HnhCm23qcQ",
+          "relation": "depends_on"
+        }
+      ],
+      "page": {
+        "limit": 500,
+        "returned_count": 3,
+        "pagination_supported": false,
+        "next_cursor": null
+      },
+      "truncation": {
+        "truncated": false,
+        "object_limit_reached": false,
+        "edge_limit_reached": false,
+        "omitted_node_count": null,
+        "omitted_edge_count": null
+      },
+      "ordering": "object_id_ascending"
+    },
+    "error": null
+  },
+  "capture": {
+    "total_object_count": 3,
+    "returned_native_object_ids": [
+      "obj_149xOaIR7a7xU7DDUQnB9Q",
+      "obj_itXs-t3zX5v8HnhCm23qcQ",
+      "obj_hLUegyvitjB_uNABeO8R1Q"
+    ],
+    "known_direct_relations": [
+      {
+        "source_native_index": 0,
+        "target_native_index": 1
+      },
+      {
+        "source_native_index": 0,
+        "target_native_index": 2
+      }
+    ]
+  },
+  "response_line_bytes_including_newline": 1185,
+  "performance": {
+    "elapsed_ms": 550.881,
+    "heartbeat_sample_count": 10,
+    "maximum_gap_ms": 63.0,
+    "returned_node_count": 3,
+    "returned_edge_count": 2
+  }
+}

@@ -46,7 +46,10 @@ class _Document:
 
 
 class _NoWeakReferenceDocument:
-    __slots__ = ()
+    __slots__ = ("Name",)
+
+    def __init__(self) -> None:
+        self.Name = "NoWeakReference"
 
 
 def _active_tracker() -> DocumentLifecycleTracker:
@@ -154,6 +157,7 @@ def test_observer_backed_identity_supports_non_weakref_proxy_and_close_reopen() 
     class _FakeFreeCAD:
         def __init__(self) -> None:
             self.observers: list[object] = []
+            self.documents: dict[str, object] = {}
 
         def addDocumentObserver(self, observer: object) -> None:  # noqa: N802
             self.observers.append(observer)
@@ -161,16 +165,23 @@ def test_observer_backed_identity_supports_non_weakref_proxy_and_close_reopen() 
         def removeDocumentObserver(self, observer: object) -> None:  # noqa: N802
             self.observers.remove(observer)
 
+        def listDocuments(self) -> dict[str, object]:  # noqa: N802
+            return dict(self.documents)
+
     freecad = _FakeFreeCAD()
     tracker = DocumentLifecycleTracker()
     binding = FreeCADDocumentObserverBinding(freecad, tracker)
     assert binding.attach() is True
     session = _session(tracker=tracker)
     document = _NoWeakReferenceDocument()
+    freecad.documents[document.Name] = document
 
     first_id, _ = session.resolve_document_snapshot(document, (document,))
     cast(Any, freecad.observers[0]).slotDeletedDocument(document)
-    second_id, _ = session.resolve_document_snapshot(document, (document,))
+    reopened = _NoWeakReferenceDocument()
+    freecad.documents[reopened.Name] = reopened
+    cast(Any, freecad.observers[0]).slotCreatedDocument(reopened)
+    second_id, _ = session.resolve_document_snapshot(reopened, (reopened,))
 
     assert second_id != first_id
     assert session.document_entry_count == 1
@@ -218,7 +229,7 @@ def test_clear_rejects_future_identity_allocation_and_restart_is_fresh() -> None
     assert second_document_id != first_document_id
 
 
-def test_same_proxy_close_reopen_uses_new_lifecycle_epoch_and_document_id() -> None:
+def test_fresh_proxy_close_reopen_uses_new_lifecycle_epoch_and_document_id() -> None:
     tracker = _active_tracker()
     session = _session(tracker=tracker)
     document = _Document("Shared")
@@ -227,11 +238,42 @@ def test_same_proxy_close_reopen_uses_new_lifecycle_epoch_and_document_id() -> N
 
     assert tracker.mark_document_closed(document) is True
     assert tracker.is_current(document, original_handle.epoch) is False
-    second_id, _ = session.resolve_document_snapshot(document, (document,))
+    reopened = _Document("Shared")
+    assert tracker.register_created_document(
+        reopened,
+        current_membership_proven=True,
+    )
+    second_id, _ = session.resolve_document_snapshot(reopened, (reopened,))
 
     assert second_id != first_id
     assert tracker.is_current(document, original_handle.epoch) is False
     assert session.document_entry_count == 1
+    with pytest.raises(
+        IdentitySessionError,
+        match="identity_lifecycle_unavailable",
+    ):
+        session.probe_live_document(document)
+    assert not tracker.register_created_document(
+        document,
+        current_membership_proven=True,
+    )
+    assert not tracker.is_available
+
+
+def test_preclose_handle_and_delayed_same_proxy_create_cannot_revive_document() -> None:
+    tracker = _active_tracker()
+    document = _Document("Shared")
+    handle = tracker.probe_live(document)
+    assert tracker.commit_live(document, handle)
+    assert tracker.mark_document_closed(document)
+
+    assert not tracker.commit_live(document, handle)
+    assert tracker.record_count == 1
+    assert not tracker.register_created_document(
+        document,
+        current_membership_proven=True,
+    )
+    assert not tracker.is_available
 
 
 def test_duplicate_and_unknown_close_events_are_safe() -> None:
@@ -249,6 +291,7 @@ def test_freecad_observer_callback_invalidates_same_proxy_identity() -> None:
     class _FakeFreeCAD:
         def __init__(self) -> None:
             self.observers: list[object] = []
+            self.documents: dict[str, object] = {}
 
         def addDocumentObserver(self, observer: object) -> None:  # noqa: N802
             self.observers.append(observer)
@@ -256,16 +299,23 @@ def test_freecad_observer_callback_invalidates_same_proxy_identity() -> None:
         def removeDocumentObserver(self, observer: object) -> None:  # noqa: N802
             self.observers.remove(observer)
 
+        def listDocuments(self) -> dict[str, object]:  # noqa: N802
+            return dict(self.documents)
+
     freecad = _FakeFreeCAD()
     tracker = DocumentLifecycleTracker()
     binding = FreeCADDocumentObserverBinding(freecad, tracker)
     assert binding.attach() is True
     session = _session(tracker=tracker)
     document = _Document("Observed")
+    freecad.documents[document.Name] = document
     first_id, _ = session.resolve_document_snapshot(document, (document,))
 
     cast(Any, freecad.observers[0]).slotDeletedDocument(document)
-    second_id, _ = session.resolve_document_snapshot(document, (document,))
+    reopened = _Document("Observed")
+    freecad.documents[reopened.Name] = reopened
+    cast(Any, freecad.observers[0]).slotCreatedDocument(reopened)
+    second_id, _ = session.resolve_document_snapshot(reopened, (reopened,))
 
     assert second_id != first_id
     binding.detach()
@@ -492,5 +542,10 @@ def test_lifecycle_change_before_commit_leaves_identity_state_unchanged() -> Non
     assert session.issued_id_count == 1
     assert session.document_entry_count == 0
     assert tracker.record_count == 1
-    session.resolve_document_snapshot(document, (document,))
+    reopened = _Document("LifecycleRace")
+    assert tracker.register_created_document(
+        reopened,
+        current_membership_proven=True,
+    )
+    session.resolve_document_snapshot(reopened, (reopened,))
     assert session.document_entry_count == 1

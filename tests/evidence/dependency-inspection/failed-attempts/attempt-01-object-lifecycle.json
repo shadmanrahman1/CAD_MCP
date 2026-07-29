@@ -1,0 +1,32 @@
+{
+  "attempt": 1,
+  "status": "fail",
+  "stage": "first_live_object_fixture",
+  "runtime": {
+    "freecad_version": "1.1.1",
+    "python_version": "3.11.14",
+    "occt_version": "7.8.1",
+    "pyside_version": "6.8.3",
+    "qt_version": "6.8.3"
+  },
+  "fixture": {
+    "object_type": "Part::Feature",
+    "object_count": 2,
+    "out_list_concrete_type": "list",
+    "known_direct_relation_count": 1
+  },
+  "observed": {
+    "document_lifecycle_available": true,
+    "object_lifecycle_available": false,
+    "document_lifecycle_record_count": 0,
+    "object_lifecycle_record_count": 0,
+    "document_list_objects_message_code": "object_lifecycle_unavailable",
+    "dependency_graph_message_code": "object_lifecycle_unavailable"
+  },
+  "cleanup": {
+    "listener_count": 0,
+    "freecad_process_count": 0,
+    "observer_detached": true
+  },
+  "classification": "runtime_defect"
+}

@@ -13,6 +13,10 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Protocol
 
+from opencad_protocol.dependency_inspection import (
+    DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+    DocumentGetDependencyGraphRequest,
+)
 from opencad_protocol.dispatcher import (
     DISPATCHER_PROBE_METHOD,
     DISPATCHER_PROTOCOL_VERSION,
@@ -751,3 +755,5 @@ def _validate_dispatch_payload(operation: str, payload: dict[str, Any]) -> None:
         DocumentGetActiveRequest.model_validate(payload)
     elif operation == DOCUMENT_LIST_OBJECTS_METHOD:
         DocumentListObjectsRequest.model_validate(payload)
+    elif operation == DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD:
+        DocumentGetDependencyGraphRequest.model_validate(payload)

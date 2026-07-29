@@ -1,0 +1,16 @@
+{
+  "fixture": "callback",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "binding_attached": true,
+  "callback_on_gui_thread": true,
+  "revision_advanced": true,
+  "label_preserved_object_id": true,
+  "name_invalidated_object_id": true,
+  "stop_detached_binding": true,
+  "old_generation_isolated": true,
+  "wrong_thread_failed_object_capability": true,
+  "subsequent_restart_succeeded": true
+}

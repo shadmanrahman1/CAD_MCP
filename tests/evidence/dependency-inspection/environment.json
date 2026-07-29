@@ -1,0 +1,23 @@
+{
+  "fixture": "environment",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "freecad_python_version": "3.11.14",
+  "occt_version": "7.8.1",
+  "pyside_version": "6.8.3",
+  "qt_version": "6.8.3",
+  "operating_system": "Microsoft Windows 11",
+  "architecture": "x86_64",
+  "staged_addon_hashes_match": true,
+  "commands_registered": true,
+  "listener_count": 1,
+  "runtime_error_count": 0,
+  "bridge_version": "0.1.0",
+  "loader_mode": "FreeCAD_entry_file",
+  "request_deadline_seconds": 2.0,
+  "duplicate_start_listener_count": 1,
+  "dispatcher_gui_thread": true,
+  "installed_staged_file_count": 32
+}

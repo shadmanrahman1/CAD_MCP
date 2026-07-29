@@ -12,6 +12,9 @@ from typing import Any
 
 import pytest
 from opencad_freecad_adapter import BridgeClient, BridgeSettings
+from opencad_protocol.dependency_inspection import (
+    DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+)
 from opencad_protocol.envelope import RequestEnvelope, ResponseEnvelope
 from opencad_protocol.errors import BridgeErrorCode
 from opencad_protocol.handshake import BridgeHandshakeResult
@@ -559,6 +562,26 @@ def test_busy_response_surfaces_as_busy_to_client() -> None:
 
     assert status.status == "disconnected"
     assert status.error.code == BridgeErrorCode.BRIDGE_BUSY
+
+
+def test_saturated_bridge_validates_dependency_params_before_busy() -> None:
+    with RunningBridge(max_concurrent_clients=1, request_timeout_seconds=0.5) as bridge:
+        with socket.create_connection(("127.0.0.1", bridge.port), timeout=1) as hold:
+            hold.sendall(b"{")
+            invalid_payload = request_payload(method=DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD)
+            invalid_payload["params"] = {"unexpected": True}
+            invalid = ResponseEnvelope.model_validate(raw_rpc(bridge.port, invalid_payload))
+            valid = ResponseEnvelope.model_validate(
+                raw_rpc(
+                    bridge.port,
+                    request_payload(method=DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD),
+                )
+            )
+
+    assert invalid.error is not None
+    assert invalid.error.code == BridgeErrorCode.INVALID_DISPATCH_PARAMS
+    assert valid.error is not None
+    assert valid.error.code == BridgeErrorCode.BRIDGE_BUSY
 
 
 def test_stop_during_active_partial_request_is_bounded() -> None:

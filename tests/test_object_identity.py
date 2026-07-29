@@ -4,7 +4,10 @@ from typing import Any
 
 import pytest
 from OpenCADBridge import identity_session as identity_module
-from OpenCADBridge.document_lifecycle import DocumentLifecycleTracker
+from OpenCADBridge.document_lifecycle import (
+    DocumentLifecycleTracker,
+    ObjectLifecycleHandle,
+)
 from OpenCADBridge.identity_session import IdentitySession, IdentitySessionError
 
 
@@ -92,17 +95,60 @@ def test_internal_name_change_and_delete_recreate_receive_new_object_ids() -> No
     first_id = first.objects[0].object_id
     _commit(first, 1)
 
-    tracker.mark_object_changed(item, "Name")
     item.Name = "RenamedInternally"
+    tracker.mark_object_changed(
+        item,
+        "Name",
+        current_membership_proven=True,
+    )
     renamed = _prepare(tracker, session, document, (item,))
     renamed_id = renamed.objects[0].object_id
     assert renamed_id != first_id
     _commit(renamed, 1)
 
     assert tracker.mark_object_deleted(item)
-    assert tracker.register_object_live(item, document)
-    recreated = _prepare(tracker, session, document, (item,))
+    replacement = _Object(document, "RenamedInternally")
+    tracker.mark_object_changed(
+        replacement,
+        "Label",
+        current_membership_proven=True,
+    )
+    assert tracker.register_created_object(
+        replacement,
+        document,
+        current_membership_proven=True,
+    )
+    recreated = _prepare(tracker, session, document, (replacement,))
     assert recreated.objects[0].object_id != renamed_id
+
+
+def test_prepare_rejects_forged_provisional_handle_for_tombstoned_proxy() -> None:
+    tracker, session = _runtime()
+    document = _Document()
+    item = _Object(document, "Deleted")
+    tracker.register_object_live(item, document)
+    assert tracker.mark_object_deleted(item)
+    document_handle = session.probe_live_document(document)
+    state = tracker.coordinator.state
+    tombstone = state.object_tombstones[0]
+    provisional = ObjectLifecycleHandle(
+        object_ref=tombstone.object_ref,
+        document_ref=document_handle.document_ref,
+        epoch=object(),
+        document_epoch=document_handle.epoch,
+        base_state=state,
+        provisional=True,
+    )
+
+    with pytest.raises(IdentitySessionError, match="object_lifecycle_unavailable"):
+        session.prepare_object_snapshot(
+            document,
+            document_handle,
+            ((item, provisional, item.Name),),
+            (document,),
+        )
+
+    assert not tracker.is_object_available
 
 
 def test_unselected_new_object_ids_are_not_committed() -> None:

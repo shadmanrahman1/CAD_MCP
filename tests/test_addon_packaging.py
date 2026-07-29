@@ -117,6 +117,8 @@ def test_staged_addon_imports_without_repo_pythonpath(tmp_path) -> None:
 
     assert (addon_dir / "bridge_server.py").exists()
     assert (addon_dir / "commands.py").exists()
+    assert (addon_dir / "dependency_cleanup.py").exists()
+    assert (addon_dir / "dependency_graph_adapter.py").exists()
     assert (addon_dir / "document_lifecycle.py").exists()
     assert (addon_dir / "gui_dispatcher.py").exists()
     assert (addon_dir / "generation_state.py").exists()
@@ -125,6 +127,7 @@ def test_staged_addon_imports_without_repo_pythonpath(tmp_path) -> None:
     assert (addon_dir / "readonly_adapter.py").exists()
     assert (addon_dir / "response_encoding.py").exists()
     assert (addon_dir / "opencad_protocol" / "document.py").exists()
+    assert (addon_dir / "opencad_protocol" / "dependency_inspection.py").exists()
     assert (addon_dir / "opencad_protocol" / "object_listing.py").exists()
     assert (addon_dir / "opencad_protocol").is_dir()
     assert not (addon_dir / "opencad_freecad_adapter").exists()
@@ -134,15 +137,19 @@ import sys
 assert all('packages' not in path for path in sys.path)
 import OpenCADBridge.bridge_server as bridge_server
 import OpenCADBridge.commands
+import OpenCADBridge.dependency_cleanup
+import OpenCADBridge.dependency_graph_adapter
 import OpenCADBridge.document_lifecycle
 import OpenCADBridge.generation_state
 import OpenCADBridge.identity_session
 import OpenCADBridge.object_listing_adapter
 import OpenCADBridge.readonly_adapter
 import OpenCADBridge.response_encoding
+import opencad_protocol.dependency_inspection as dependency_protocol
 import opencad_protocol.document as document_protocol
 import opencad_protocol.object_listing as object_listing_protocol
 assert bridge_server.DEFAULT_BRIDGE_HOST == '127.0.0.1'
+assert dependency_protocol.DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD == 'document.get_dependency_graph'
 assert document_protocol.DOCUMENT_GET_ACTIVE_METHOD == 'document.get_active'
 assert object_listing_protocol.DOCUMENT_LIST_OBJECTS_METHOD == 'document.list_objects'
 assert 'opencad_freecad_adapter' not in sys.modules
@@ -348,6 +355,8 @@ def test_staged_critical_files_have_exact_source_sha256_parity(tmp_path) -> None
     critical_files = (
         "bridge_server.py",
         "commands.py",
+        "dependency_cleanup.py",
+        "dependency_graph_adapter.py",
         "document_lifecycle.py",
         "generation_state.py",
         "gui_dispatcher.py",
@@ -367,4 +376,10 @@ def test_staged_critical_files_have_exact_source_sha256_parity(tmp_path) -> None
     assert (
         hashlib.sha256(protocol_staged.read_bytes()).hexdigest()
         == hashlib.sha256(protocol_source.read_bytes()).hexdigest()
+    )
+    dependency_protocol_source = Path("packages/protocol/opencad_protocol/dependency_inspection.py")
+    dependency_protocol_staged = addon_dir / "opencad_protocol" / "dependency_inspection.py"
+    assert (
+        hashlib.sha256(dependency_protocol_staged.read_bytes()).hexdigest()
+        == hashlib.sha256(dependency_protocol_source.read_bytes()).hexdigest()
     )

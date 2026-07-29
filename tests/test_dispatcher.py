@@ -8,6 +8,10 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import pytest
+from opencad_protocol.dependency_graph import DependencyGraphSummary
+from opencad_protocol.dependency_inspection import (
+    DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+)
 from opencad_protocol.dispatcher import DISPATCHER_PROBE_METHOD, DispatcherProbeResult
 from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD
 from opencad_protocol.envelope import ResponseEnvelope
@@ -20,6 +24,13 @@ from opencad_protocol.object_listing import (
 )
 from opencad_protocol.version import BRIDGE_VERSION, PROTOCOL_VERSION
 from OpenCADBridge.bridge_server import BridgeServerConfig, OpenCADBridgeServer
+from OpenCADBridge.dependency_cleanup import (
+    GraphPreparedStateChange,
+    TargetReferenceLease,
+)
+from OpenCADBridge.dependency_graph_adapter import (
+    create_document_get_dependency_graph_operation,
+)
 from OpenCADBridge.document_lifecycle import DocumentLifecycleTracker
 from OpenCADBridge.generation_state import (
     BridgeGenerationState,
@@ -55,6 +66,40 @@ class _PreparedChange:
 
     def release_after_commit(self) -> None:
         self.released += 1
+
+
+class _CleanupReference:
+    def __init__(self) -> None:
+        self.clear_count = 0
+
+    def __call__(self) -> None:
+        return None
+
+    def clear(self) -> None:
+        self.clear_count += 1
+
+
+@dataclass(frozen=True)
+class _CleanupHandle:
+    object_ref: _CleanupReference
+    provisional: bool = True
+
+
+def _graph_change(
+    coordinator: BridgeGenerationStateCoordinator,
+) -> tuple[GraphPreparedStateChange, _PreparedChange, _CleanupReference]:
+    base = coordinator.state
+    inner = _PreparedChange(
+        coordinator=coordinator,
+        base_state=base,
+        next_state=replace(base, revision=base.revision + 1),
+    )
+    target = _CleanupReference()
+    target_lease = TargetReferenceLease()
+    target_lease.add(_CleanupHandle(target))
+    wrapper = GraphPreparedStateChange(inner, target_lease)
+    assert target_lease.transfer_to_graph()
+    return wrapper, inner, target
 
 
 class ManualRuntime:
@@ -292,6 +337,35 @@ def test_invalid_document_params_are_rejected_before_operation_lookup_or_enqueue
             operation=DOCUMENT_GET_ACTIVE_METHOD,
             payload={"unexpected": True},
             request_id="bad-document-params",
+            timeout_seconds=1,
+        )
+
+    assert exc_info.value.error.code == BridgeErrorCode.INVALID_DISPATCH_PARAMS
+    assert dispatcher.queued_count == 0
+    assert dispatcher.pending_count == 0
+    assert runtime.emit_count == 0
+    assert operation_count == 0
+
+
+def test_invalid_dependency_params_are_rejected_before_operation_lookup_or_enqueue() -> None:
+    operation_count = 0
+
+    def operation(_request: object) -> dict[str, Any]:
+        nonlocal operation_count
+        operation_count += 1
+        return {}
+
+    runtime = ManualRuntime()
+    dispatcher = make_dispatcher(
+        runtime,
+        operations={DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD: operation},
+    )
+
+    with pytest.raises(DispatcherSubmissionError) as exc_info:
+        dispatcher.submit(
+            operation=DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+            payload={"unexpected": True},
+            request_id="bad-dependency-params",
             timeout_seconds=1,
         )
 
@@ -565,6 +639,166 @@ def test_prepared_revision_conflict_returns_bounded_domain_conflict_without_swap
     dispatcher.stop()
 
 
+def test_graph_prepared_success_releases_inner_and_target_once() -> None:
+    coordinator = BridgeGenerationStateCoordinator()
+    wrapper, inner, target = _graph_change(coordinator)
+
+    def prepared_operation(_request: object) -> PreparedDispatchResult:
+        return PreparedDispatchResult(
+            result={"committed": True},
+            encoded_line=b"success\n",
+            conflict_result={"committed": False},
+            conflict_encoded_line=b"conflict\n",
+            state_change=wrapper,
+        )
+
+    runtime = AutoRuntime()
+    dispatcher = make_dispatcher(
+        runtime,
+        operations={DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD: prepared_operation},
+    )
+
+    submission = dispatcher.submit_with_metadata(
+        operation=DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+        payload={},
+        request_id="graph-prepared-success",
+        timeout_seconds=1,
+    )
+    wrapper.release_after_commit()
+    wrapper.discard()
+
+    assert submission.result == {"committed": True}
+    assert coordinator.state is inner.next_state
+    assert inner.released == 1
+    assert inner.discarded == 0
+    assert target.clear_count == 1
+    dispatcher.stop()
+
+
+def test_graph_prepared_conflict_discards_inner_and_target_once() -> None:
+    coordinator = BridgeGenerationStateCoordinator()
+    wrapper, inner, target = _graph_change(coordinator)
+    competing = replace(coordinator.state, revision=coordinator.state.revision + 1)
+    assert coordinator.replace_if_current(coordinator.state, competing)
+
+    def prepared_operation(_request: object) -> PreparedDispatchResult:
+        return PreparedDispatchResult(
+            result={"committed": True},
+            encoded_line=b"success\n",
+            conflict_result={"code": "dependency_snapshot_unstable"},
+            conflict_encoded_line=b"conflict\n",
+            state_change=wrapper,
+        )
+
+    runtime = AutoRuntime()
+    dispatcher = make_dispatcher(
+        runtime,
+        operations={DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD: prepared_operation},
+    )
+
+    submission = dispatcher.submit_with_metadata(
+        operation=DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+        payload={},
+        request_id="graph-prepared-conflict",
+        timeout_seconds=1,
+    )
+    wrapper.discard()
+
+    assert submission.result == {"code": "dependency_snapshot_unstable"}
+    assert coordinator.state is competing
+    assert inner.discarded == 1
+    assert inner.released == 0
+    assert target.clear_count == 1
+    dispatcher.stop()
+
+
+def test_graph_prepared_executing_timeout_discards_inner_and_target_once() -> None:
+    coordinator = BridgeGenerationStateCoordinator()
+    wrapper, inner, target = _graph_change(coordinator)
+    started = threading.Event()
+    release = threading.Event()
+
+    def prepared_operation(_request: object) -> PreparedDispatchResult:
+        started.set()
+        assert release.wait(1)
+        return PreparedDispatchResult(
+            result={"committed": True},
+            encoded_line=b"success\n",
+            conflict_result={"code": "dependency_snapshot_unstable"},
+            conflict_encoded_line=b"conflict\n",
+            state_change=wrapper,
+        )
+
+    runtime = AutoRuntime()
+    dispatcher = make_dispatcher(
+        runtime,
+        operations={DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD: prepared_operation},
+    )
+    thread, holder = run_submit_in_thread(
+        dispatcher,
+        operation=DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+        request_id="graph-prepared-timeout",
+        timeout_seconds=0.05,
+    )
+
+    assert started.wait(1)
+    thread.join(timeout=1)
+    assert isinstance(holder["error"], DispatcherSubmissionError)
+    release.set()
+    dispatcher.stop()
+    wrapper.discard()
+
+    assert coordinator.state is inner.base_state
+    assert inner.discarded == 1
+    assert inner.released == 0
+    assert target.clear_count == 1
+
+
+def test_graph_prepared_stop_discards_inner_and_target_once() -> None:
+    coordinator = BridgeGenerationStateCoordinator()
+    wrapper, inner, target = _graph_change(coordinator)
+    started = threading.Event()
+    release = threading.Event()
+
+    def prepared_operation(_request: object) -> PreparedDispatchResult:
+        started.set()
+        assert release.wait(1)
+        return PreparedDispatchResult(
+            result={"committed": True},
+            encoded_line=b"success\n",
+            conflict_result={"code": "dependency_snapshot_unstable"},
+            conflict_encoded_line=b"conflict\n",
+            state_change=wrapper,
+        )
+
+    runtime = AutoRuntime()
+    dispatcher = make_dispatcher(
+        runtime,
+        operations={DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD: prepared_operation},
+    )
+    submit_thread, holder = run_submit_in_thread(
+        dispatcher,
+        operation=DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+        request_id="graph-prepared-stop",
+        timeout_seconds=2,
+    )
+    assert started.wait(1)
+    stop_thread = threading.Thread(target=dispatcher.stop)
+    stop_thread.start()
+    submit_thread.join(timeout=1)
+    assert isinstance(holder["error"], DispatcherSubmissionError)
+
+    release.set()
+    stop_thread.join(timeout=2)
+    wrapper.release_after_commit()
+    wrapper.discard()
+
+    assert coordinator.state is inner.base_state
+    assert inner.discarded == 1
+    assert inner.released == 0
+    assert target.clear_count == 1
+
+
 def test_wait_false_after_prepared_commit_observes_success_not_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -697,7 +931,7 @@ def test_lifecycle_revision_change_beats_prepared_commit_with_conflict_result() 
     dispatcher.stop()
 
 
-def test_mixed_006c_006d_prepared_operations_share_coordinator_without_deadlock() -> None:
+def test_mixed_006c_006d_006e_operations_share_coordinator_without_deadlock() -> None:
     class ViewObject:
         Visibility = True
 
@@ -722,6 +956,7 @@ def test_mixed_006c_006d_prepared_operations_share_coordinator_without_deadlock(
         def __init__(self, document: Document) -> None:
             self.Document = document
             self.ViewObject = ViewObject()
+            self.OutList: list[Object] = []
 
     class FreeCAD:
         def __init__(self) -> None:
@@ -761,6 +996,13 @@ def test_mixed_006c_006d_prepared_operations_share_coordinator_without_deadlock(
         bound_operations[DOCUMENT_LIST_OBJECTS_METHOD] = create_document_list_objects_operation(
             freecad, session, tracker
         )
+        bound_operations[DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD] = (
+            create_document_get_dependency_graph_operation(
+                freecad,
+                session,
+                tracker,
+            )
+        )
         return bound_operations
 
     def active_operation(request: Any) -> Any:
@@ -769,11 +1011,15 @@ def test_mixed_006c_006d_prepared_operations_share_coordinator_without_deadlock(
     def object_operation(request: Any) -> Any:
         return ensure_operations()[DOCUMENT_LIST_OBJECTS_METHOD](request)
 
+    def dependency_operation(request: Any) -> Any:
+        return ensure_operations()[DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD](request)
+
     runtime = AutoRuntime()
     dispatcher = make_dispatcher(
         runtime,
         operations={
             DOCUMENT_GET_ACTIVE_METHOD: active_operation,
+            DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD: dependency_operation,
             DOCUMENT_LIST_OBJECTS_METHOD: object_operation,
         },
     )
@@ -787,19 +1033,29 @@ def test_mixed_006c_006d_prepared_operations_share_coordinator_without_deadlock(
         operation=DOCUMENT_LIST_OBJECTS_METHOD,
         request_id="mixed-objects",
     )
+    dependency_thread, dependency_holder = run_submit_in_thread(
+        dispatcher,
+        operation=DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+        request_id="mixed-dependencies",
+    )
     active_thread.join(timeout=2)
     object_thread.join(timeout=2)
+    dependency_thread.join(timeout=2)
 
     assert not active_thread.is_alive()
     assert not object_thread.is_alive()
+    assert not dependency_thread.is_alive()
     assert "error" not in active_holder
     assert "error" not in object_holder
+    assert "error" not in dependency_holder
     active = DocumentSummary.model_validate(active_holder["result"])
     objects = ObjectSummaryCollection.model_validate(object_holder["result"])
-    assert active.document_id == objects.document_id
+    graph = DependencyGraphSummary.model_validate(dependency_holder["result"])
+    assert active.document_id == objects.document_id == graph.document_id
     assert active.identity_session_id == objects.identity_session_id
-    assert active.snapshot_id != objects.snapshot_id
+    assert len({active.snapshot_id, objects.snapshot_id, graph.snapshot_id}) == 3
     assert len(objects.objects) == 1
+    assert graph.nodes[0].object_id == objects.objects[0].object_id
 
     repeated = ObjectSummaryCollection.model_validate(
         dispatcher.submit(
@@ -811,7 +1067,11 @@ def test_mixed_006c_006d_prepared_operations_share_coordinator_without_deadlock(
     )
     assert repeated.document_id == objects.document_id
     assert repeated.objects[0].object_id == objects.objects[0].object_id
-    assert repeated.snapshot_id not in {active.snapshot_id, objects.snapshot_id}
+    assert repeated.snapshot_id not in {
+        active.snapshot_id,
+        objects.snapshot_id,
+        graph.snapshot_id,
+    }
     tracker = runtime_state["tracker"]
     assert tracker.coordinator.state.active
     dispatcher.stop()

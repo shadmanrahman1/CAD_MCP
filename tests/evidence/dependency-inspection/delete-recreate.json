@@ -1,0 +1,15 @@
+{
+  "fixture": "delete_recreate",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "before": {
+    "object_id": "obj_iJlM4LYgpW8dtb_oloWLjg"
+  },
+  "after": {
+    "object_id": "obj_6MUoNt_ygsQR90Pi9hTITg"
+  },
+  "old_id_reappeared": false,
+  "lifecycle_epoch_changed": true
+}

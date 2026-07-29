@@ -1,0 +1,23 @@
+{
+  "fixture": "edge_limit",
+  "operation": "document.get_dependency_graph",
+  "protocol_version": "0.1",
+  "freecad_version": "1.1.1",
+  "status": "pass",
+  "high_edge": {
+    "status": "not_reproduced",
+    "reason_code": "response_byte_ceiling_precedes_edge_limit",
+    "automated_boundary_tests": [
+      "edge_boundary_2000_2001",
+      "graph_line_boundary"
+    ],
+    "attempted_construction": "64_native_objects_2001_direct_relations",
+    "known_edge_count": 2001,
+    "returned_edge_count": 466,
+    "omitted_edge_count": 1535,
+    "elapsed_ms": 1212.713,
+    "heartbeat_sample_count": 10,
+    "maximum_gap_ms": 750.0,
+    "response_line_bytes_including_newline": 65514
+  }
+}

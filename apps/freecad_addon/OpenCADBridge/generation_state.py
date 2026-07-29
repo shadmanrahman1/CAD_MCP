@@ -30,18 +30,40 @@ class DocumentLifecycleRecord:
 
 
 @dataclass(frozen=True)
+class ClosedDocumentTombstone:
+    document_ref: Callable[[], Any | None]
+    epoch: object
+    internal_name: str
+
+
+@dataclass(frozen=True)
 class ObjectLifecycleRecord:
     object_ref: Callable[[], Any | None]
     document_ref: Callable[[], Any | None]
     epoch: object
     document_epoch: object
+    internal_name_at_registration: str
     state: LifecycleState
 
 
 @dataclass(frozen=True)
 class ObjectTombstone:
+    object_ref: Callable[[], Any | None]
     epoch: object
+    document_epoch: object
+    internal_name_at_deletion: str
     event_sequence: int
+    pending_recreate: bool
+
+
+@dataclass(frozen=True)
+class ObjectRecreateCandidate:
+    object_ref: Callable[[], Any | None]
+    document_ref: Callable[[], Any | None]
+    epoch: object
+    document_epoch: object
+    tombstone_epoch: object
+    internal_name: str
 
 
 @dataclass(frozen=True)
@@ -70,8 +92,12 @@ class BridgeGenerationState:
     generation_marker: object
     identity_session_id: IdentitySessionId | None = None
     document_lifecycle_records: tuple[DocumentLifecycleRecord, ...] = ()
+    closed_document_tombstones: tuple[ClosedDocumentTombstone, ...] = ()
     object_lifecycle_records: tuple[ObjectLifecycleRecord, ...] = ()
     object_tombstones: tuple[ObjectTombstone, ...] = ()
+    object_recreate_candidates: tuple[ObjectRecreateCandidate, ...] = ()
+    pending_object_create_epochs: tuple[object, ...] = ()
+    closed_document_names: tuple[str, ...] = ()
     document_lifecycle_available: bool = False
     object_lifecycle_available: bool = False
     observer_backed: bool = False
@@ -194,11 +220,20 @@ class BridgeGenerationStateCoordinator:
                     record.document_ref for record in current.document_lifecycle_records
                 )
                 clearable_references.extend(
+                    tombstone.document_ref for tombstone in current.closed_document_tombstones
+                )
+                clearable_references.extend(
                     entry.document_ref for entry in current.document_entries
                 )
             if clear_objects:
                 clearable_references.extend(
                     record.object_ref for record in current.object_lifecycle_records
+                )
+                clearable_references.extend(
+                    tombstone.object_ref for tombstone in current.object_tombstones
+                )
+                clearable_references.extend(
+                    candidate.object_ref for candidate in current.object_recreate_candidates
                 )
                 clearable_references.extend(entry.object_ref for entry in current.object_entries)
             next_state = replace(
@@ -214,10 +249,20 @@ class BridgeGenerationStateCoordinator:
                 document_lifecycle_records=(
                     () if clear_document else current.document_lifecycle_records
                 ),
+                closed_document_tombstones=(
+                    () if clear_document else current.closed_document_tombstones
+                ),
                 object_lifecycle_records=(
                     () if clear_objects else current.object_lifecycle_records
                 ),
                 object_tombstones=(() if clear_objects else current.object_tombstones),
+                object_recreate_candidates=(
+                    () if clear_objects else current.object_recreate_candidates
+                ),
+                pending_object_create_epochs=(
+                    () if clear_objects else current.pending_object_create_epochs
+                ),
+                closed_document_names=(() if clear_document else current.closed_document_names),
                 document_entries=(() if clear_document else current.document_entries),
                 object_entries=(() if clear_objects else current.object_entries),
             )
@@ -253,7 +298,16 @@ class BridgeGenerationStateCoordinator:
                 record.document_ref for record in current.document_lifecycle_records
             )
             clearable_references.extend(
+                tombstone.document_ref for tombstone in current.closed_document_tombstones
+            )
+            clearable_references.extend(
                 record.object_ref for record in current.object_lifecycle_records
+            )
+            clearable_references.extend(
+                tombstone.object_ref for tombstone in current.object_tombstones
+            )
+            clearable_references.extend(
+                candidate.object_ref for candidate in current.object_recreate_candidates
             )
             clearable_references.extend(entry.document_ref for entry in current.document_entries)
             clearable_references.extend(entry.object_ref for entry in current.object_entries)
