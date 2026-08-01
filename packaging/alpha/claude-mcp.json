@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "cadforge": {
+      "type": "stdio",
+      "command": "<PYTHON_3_11>",
+      "args": ["-m", "opencad_mcp.server"],
+      "env": {
+        "OPENCAD_BRIDGE_HOST": "${OPENCAD_BRIDGE_HOST:-127.0.0.1}",
+        "OPENCAD_BRIDGE_PORT": "${OPENCAD_BRIDGE_PORT:-9787}",
+        "OPENCAD_BRIDGE_TOKEN": "${OPENCAD_BRIDGE_TOKEN}",
+        "OPENCAD_BRIDGE_TIMEOUT_SECONDS": "${OPENCAD_BRIDGE_TIMEOUT_SECONDS:-2}"
+      }
+    }
+  }
+}

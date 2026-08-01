@@ -81,7 +81,11 @@ def build_addon(output_dir: Path = DEFAULT_OUTPUT) -> Path:
     for filename in ADDON_FILES:
         shutil.copy2(ADDON_SOURCE / filename, output_dir / filename)
 
-    shutil.copytree(PROTOCOL_SOURCE, output_dir / "opencad_protocol")
+    shutil.copytree(
+        PROTOCOL_SOURCE,
+        output_dir / "opencad_protocol",
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"),
+    )
     return output_dir
 
 

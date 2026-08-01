@@ -1,4 +1,4 @@
-# 006F MCP Client Configuration
+# 006F/006F.1 MCP Client Configuration
 
 These examples use the repository environment. Replace the repository path for another install.
 Set the bridge variables in the client process environment; never write the real token into a
@@ -44,6 +44,9 @@ enabled_tools = [
 Check with `codex mcp list --json` and `/mcp`. The official Codex MCP and configuration pages are
 <https://developers.openai.com/codex/mcp/> and
 <https://developers.openai.com/codex/config-reference/>.
+
+The 006F.1 bundle uses `python -m opencad_mcp.server` so one portable template works after wheel
+installation. The configuration contract above remains valid for repository development.
 
 ## Claude Code
 

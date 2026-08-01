@@ -1,0 +1,11 @@
+{
+  "bridge": "0.1.0",
+  "freecad_supported_unvalidated": "1.1.x",
+  "freecad_validated": "1.1.1",
+  "mcp_sdk": ">=1.28,<1.30",
+  "operating_system": "Windows 10/11 64-bit",
+  "product": "CADForge",
+  "product_version": "0.7.1",
+  "protocol": "0.1",
+  "python": ">=3.11,<3.12"
+}

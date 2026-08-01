@@ -1,0 +1,22 @@
+{
+  "bridge_credential_provided": false,
+  "client": "Codex CLI",
+  "client_version": "codex-cli 0.146.0-alpha.3.1",
+  "execution": "ephemeral read-only sandbox with isolated installed wheel",
+  "generated_at": "2026-08-01T19:17:22.009634Z",
+  "passed": true,
+  "repository_write_requested": false,
+  "result": {
+    "all_tools_read_only": true,
+    "calls_succeeded": true,
+    "health_status": "unavailable",
+    "product_version": "0.7.1",
+    "public_tool_count": 5,
+    "writes_enabled": false
+  },
+  "schema": "cadforge.006f1-codex-client/0.1",
+  "tool_calls": [
+    "cadforge_capabilities",
+    "cadforge_health"
+  ]
+}

@@ -1,0 +1,22 @@
+# Copy this table into a trusted Codex config and replace <PYTHON_3_11>.
+# The bridge token is inherited from the local process environment and is never stored here.
+[mcp_servers.cadforge]
+command = "<PYTHON_3_11>"
+args = ["-m", "opencad_mcp.server"]
+enabled = true
+required = false
+startup_timeout_sec = 10
+tool_timeout_sec = 10
+env_vars = [
+  "OPENCAD_BRIDGE_HOST",
+  "OPENCAD_BRIDGE_PORT",
+  "OPENCAD_BRIDGE_TOKEN",
+  "OPENCAD_BRIDGE_TIMEOUT_SECONDS",
+]
+enabled_tools = [
+  "cadforge_health",
+  "cadforge_capabilities",
+  "cadforge_active_document",
+  "cadforge_list_objects",
+  "cadforge_dependencies",
+]

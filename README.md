@@ -2,7 +2,8 @@
 
 OpenCAD Forge (CADForge) is a FreeCAD-first, MCP-native foundation for verified agentic CAD workflows.
 
-Version 0.7.0 exposes a bounded, local, read-only MCP inspection surface. FreeCAD document
+Version 0.7.1 exposes a bounded, local, read-only MCP inspection surface plus a read-only setup
+doctor and verifiable public-alpha packaging. FreeCAD document
 state remains authoritative; the public server does not expose mutation, arbitrary Python,
 arbitrary property access, import, or export.
 
@@ -39,11 +40,33 @@ uv run pytest
 
 ## Diagnose the Local Environment
 
+The stable setup doctor checks FreeCAD, OpenCADBridge, the bridge, MCP startup, version alignment,
+and an alpha bundle without changing any local state:
+
+```powershell
+uv run cadforge doctor
+uv run cadforge doctor --format json
+```
+
+Doctor has no repair mode, performs no install/update/uninstall, and emits no telemetry. See the
+[doctor contract](docs/contracts/006f1-doctor-contract.md) and
+[Windows alpha guide](docs/setup/006f1-windows-alpha-install.md).
+
+The legacy foundation environment snapshot remains available as:
+
 ```powershell
 .\scripts\diagnose-environment.ps1
 ```
 
 This emits machine-readable JSON. FreeCAD detection is non-fatal; if FreeCAD is not installed or not found, the FreeCAD fields are `null`.
+
+## Build the Public Alpha Bundle
+
+```powershell
+uv run python scripts/build_alpha_bundle.py
+```
+
+The intentionally retained output is under `release/` and includes an adjacent archive SHA-256.
 
 ## Run the MCP Server
 

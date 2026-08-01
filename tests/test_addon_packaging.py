@@ -131,6 +131,10 @@ def test_staged_addon_imports_without_repo_pythonpath(tmp_path) -> None:
     assert (addon_dir / "opencad_protocol" / "object_listing.py").exists()
     assert (addon_dir / "opencad_protocol").is_dir()
     assert not (addon_dir / "opencad_freecad_adapter").exists()
+    assert not any(
+        path.name == "__pycache__" or path.suffix in {".pyc", ".pyo"}
+        for path in addon_dir.rglob("*")
+    )
 
     code = """
 import sys

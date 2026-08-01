@@ -23,3 +23,8 @@ def test_sdist_has_an_exact_runtime_source_allowlist() -> None:
         for entry in includes
         for forbidden in (".cache", ".venv", "tests", "docs", "dist")
     )
+    assert configuration["tool"]["hatch"]["build"]["exclude"] == [
+        "**/__pycache__/**",
+        "**/*.pyc",
+        "**/*.pyo",
+    ]

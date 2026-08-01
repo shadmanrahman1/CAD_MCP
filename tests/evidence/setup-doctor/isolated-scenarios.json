@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-08-01T19:16:15.840268Z",
+  "host": "Windows",
+  "passed": true,
+  "scenarios": {
+    "authentication_failure": {
+      "classification": "AUTHENTICATION_FAILED",
+      "cleanup": "listener stopped",
+      "credential_disclosed": false,
+      "passed": true
+    },
+    "credential_unavailable": {
+      "classification": "CREDENTIAL_UNAVAILABLE",
+      "passed": true
+    },
+    "duplicate_backup_addons": {
+      "classifications": [
+        "active_candidate",
+        "backup_in_load_path",
+        "nested_duplicate"
+      ],
+      "cleanup": "temporary root removed",
+      "passed": true
+    },
+    "isolated_port_conflict": {
+      "classification": "FREECAD_BRIDGE_MALFORMED_RESPONSE",
+      "cleanup": "listener stopped",
+      "passed": true
+    },
+    "no_mutation": {
+      "cad_document_modified": false,
+      "cad_document_opened": false,
+      "passed": true,
+      "real_addon_modified": false,
+      "real_bridge_reconfigured": false
+    },
+    "protocol_mismatch": {
+      "classification": "INVALID_PROTOCOL_VERSION",
+      "cleanup": "listener stopped",
+      "passed": true
+    },
+    "staged_installed_mismatch": {
+      "classification": "invalid_bundle_component",
+      "cleanup": "temporary root removed",
+      "passed": true
+    }
+  },
+  "schema": "cadforge.006f1-isolated-runtime/0.1",
+  "scope": "controlled temporary roots and non-production loopback ports"
+}

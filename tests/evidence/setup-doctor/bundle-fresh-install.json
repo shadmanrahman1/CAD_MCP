@@ -1,0 +1,38 @@
+{
+  "cad_document_modified": false,
+  "cad_document_opened": false,
+  "commands": [
+    "uv venv --python 3.11 <temporary-environment>",
+    "uv pip install --python <temporary-python> <bundle-wheel>",
+    "cadforge --version",
+    "python -m opencad_mcp.setup.mcp_probe <installed-opencad-mcp> 5",
+    "cadforge doctor --format json --bundle-manifest <extracted-manifest> --timeout 5"
+  ],
+  "credential_disclosed": false,
+  "generated_at": "2026-08-01T19:16:29.189298Z",
+  "passed": true,
+  "result": {
+    "archive_member_count": 47,
+    "archive_sha256": "2254fd9892ae62983826b91963a548d6c2a181e740c8c4d4d456678c3245f930",
+    "cadforge_version": "CADForge 0.7.1",
+    "cleanup": true,
+    "doctor_bundle": "healthy",
+    "doctor_discovery": "healthy",
+    "doctor_entrypoint": "healthy",
+    "doctor_exit_code": 2,
+    "doctor_overall": "blocked",
+    "doctor_package": "healthy",
+    "mcp_clean_shutdown": true,
+    "mcp_initialized": true,
+    "mcp_tools": [
+      "cadforge_active_document",
+      "cadforge_capabilities",
+      "cadforge_dependencies",
+      "cadforge_health",
+      "cadforge_list_objects"
+    ],
+    "passed": true,
+    "wheel_sha256": "abb2f507e8f61e132bc5dab913df1b1e55a5b3299fc921cec7dfd74bdc140f5e"
+  },
+  "schema": "cadforge.006f1-bundle-install/0.1"
+}
