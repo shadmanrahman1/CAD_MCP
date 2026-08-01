@@ -1,0 +1,8 @@
+- Discovered tools: `cadforge_active_document`, `cadforge_capabilities`, `cadforge_dependencies`, `cadforge_health`, `cadforge_list_objects`
+- Health: healthy; 8/8 layers healthy
+- Capabilities: OK; 5 tools available; all 5 read-only
+- Active document: OK; active; 4 objects
+- List objects: OK; requested limit 2; returned 2 of 4 accessible objects; truncated
+- Dependencies: OK; 4 nodes; 4 edges; 0 omitted nodes; 0 omitted edges
+- Limits: page size 50 default, 100 maximum; graph depth 1; graph nodes 100; graph edges 100; result size 65,536 bytes; timeout 2 seconds
+- Safety: read-only enabled; writes disabled; arbitrary Python disabled; arbitrary property access disabled

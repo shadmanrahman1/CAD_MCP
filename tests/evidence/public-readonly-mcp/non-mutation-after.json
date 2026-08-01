@@ -1,0 +1,30 @@
+{
+  "schema": "cadforge-006f-passive-state/0.7",
+  "phase": "after-repeated-public-calls",
+  "source": "active-document.json",
+  "document": {
+    "internal_name": "_006f_public_smoke",
+    "label": "006f-public-smoke",
+    "object_count": 4,
+    "is_modified": false,
+    "recompute_status": "unknown"
+  },
+  "first_object_page": {
+    "offset": 0,
+    "returned_count": 2,
+    "total_object_count": 4
+  },
+  "dependency_graph": {
+    "depth": 1,
+    "node_count": 4,
+    "edge_count": 4,
+    "omitted_node_count": 0,
+    "omitted_edge_count": 0
+  },
+  "comparisons": {
+    "active_document_equal": true,
+    "object_page_equal": true,
+    "dependency_graph_equal": true,
+    "all_state_invariant": true
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "schema": "cadforge-006f-runtime-environment/0.7",
+  "captured_at": "2026-08-01T15:50:44.244130+00:00",
+  "starting_commit": "a5f2c89815759eb96ff6b2a35008319362d68b2e",
+  "branch": "feat/006f-public-readonly-mcp-surface",
+  "operating_system": {
+    "caption": "Microsoft Windows 11 Home Single Language",
+    "version": "10.0.26200",
+    "build": "26200",
+    "architecture": "64-bit"
+  },
+  "runtime": {
+    "freecad": "1.1.1",
+    "freecad_build": "1.1.1R20260414",
+    "freecad_python": "3.11.14",
+    "package_python": "3.11.15",
+    "qt": "6.8.3",
+    "pyside": "6.8.3",
+    "occt": "7.8.1",
+    "mcp_sdk": "1.28.1",
+    "cadforge": "0.7.0",
+    "bridge": "0.1.0",
+    "protocol": "0.1"
+  },
+  "bridge": {
+    "host": "127.0.0.1",
+    "port": 9787,
+    "credential": "ephemeral-in-memory-redacted",
+    "installed_addon_source_files": 32,
+    "installed_addon_sha256_mismatches": 0
+  },
+  "fixture": {
+    "path": "<repository>/.cache/006f-runtime/006f-public-smoke.FCStd",
+    "production_document": false,
+    "object_count": 4,
+    "description": "Disposable BaseBlock, Boss, DependentFeature, and LinkHolder fixture."
+  }
+}

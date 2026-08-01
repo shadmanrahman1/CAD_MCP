@@ -1,8 +1,10 @@
 # OpenCAD Forge
 
-OpenCAD Forge is a FreeCAD-first, MCP-native foundation for verified agentic CAD workflows.
+OpenCAD Forge (CADForge) is a FreeCAD-first, MCP-native foundation for verified agentic CAD workflows.
 
-This initial milestone intentionally does not implement FreeCAD operations. It creates the project foundation, dependency boundaries, local development configuration, and a FreeCAD-independent MCP health-check tool.
+Version 0.7.0 exposes a bounded, local, read-only MCP inspection surface. FreeCAD document
+state remains authoritative; the public server does not expose mutation, arbitrary Python,
+arbitrary property access, import, or export.
 
 ## Local Setup
 
@@ -51,12 +53,21 @@ uv run opencad-mcp
 
 Current tools:
 
-- `health_check`: returns service, version, SDK version, and capability metadata without requiring FreeCAD.
-- `get_connection_status`: checks the authenticated local FreeCAD bridge and returns connected metadata or a structured disconnected error.
+- `cadforge_health`
+- `cadforge_capabilities`
+- `cadforge_active_document`
+- `cadforge_list_objects`
+- `cadforge_dependencies`
+
+See [the 006F public contract](docs/contracts/006f-public-contract.md) and
+[client configuration examples](docs/setup/006f-mcp-clients.md). Legacy internal helpers and
+bridge operations are not registered as public MCP tools.
 
 ## FreeCAD Bridge Handshake
 
-Issue 003 adds only the authenticated bridge handshake. It does not add CAD modelling, arbitrary Python execution, filesystem access, export, screenshots, graph memory, or a dashboard.
+The authenticated bridge remains a loopback-only internal transport. The public MCP server can
+invoke only handshake, dispatcher probe, active-document summary, bounded object listing, and
+bounded direct dependency inspection. It exposes no generic bridge command.
 
 Bridge environment variables:
 
@@ -67,7 +78,8 @@ $env:OPENCAD_BRIDGE_TOKEN = "<local session token>"
 $env:OPENCAD_BRIDGE_TIMEOUT_SECONDS = "2"
 ```
 
-Manual FreeCAD smoke-test steps are documented in [docs/setup/freecad-bridge-handshake.md](docs/setup/freecad-bridge-handshake.md).
+The 006F real-runtime workflow is documented in
+[docs/smoke/006f-public-readonly-real-freecad-runbook.md](docs/smoke/006f-public-readonly-real-freecad-runbook.md).
 
 Build the staged FreeCAD add-on before installing it:
 
@@ -79,5 +91,7 @@ Build the staged FreeCAD add-on before installing it:
 
 - No arbitrary Python execution.
 - No FreeCAD document mutation.
+- No arbitrary property inspection.
 - No file export/import tools.
+- No semantic hierarchy or mutation precondition handles.
 - No engineering or manufacturing claims.

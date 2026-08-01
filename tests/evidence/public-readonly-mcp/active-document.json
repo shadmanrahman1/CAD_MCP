@@ -1,0 +1,503 @@
+{
+  "cadforge": "0.7.0",
+  "captured_at": "2026-08-01T15:50:44.244130+00:00",
+  "mcp_sdk": "1.28.1",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "result": {
+    "active_document_after": {
+      "is_error": false,
+      "structured": {
+        "data": {
+          "document_ref": "doc_oz4biVxR4hIxjlFFH8XZsA",
+          "identity_session_ref": "ids_wcXucKdLFEbbLCvHCmHTvQ",
+          "internal_name": "_006f_public_smoke",
+          "is_active": true,
+          "is_modified": false,
+          "label": "006f-public-smoke",
+          "object_count": 4,
+          "recompute": {
+            "message_code": "RECOMPUTE_STATUS_UNAVAILABLE",
+            "status": "unknown"
+          },
+          "snapshot_ref": "snap_OITvEdc1-lQU-t-YMdkl2w"
+        },
+        "error": null,
+        "generated_at": "2026-08-01T15:50:41.841269Z",
+        "next_cursor": null,
+        "ok": true,
+        "request_id": "req_d4735e3a265e16eee03f5971",
+        "schema": "cadforge.tool-result/0.7",
+        "tool": "cadforge_active_document",
+        "truncated": false,
+        "warnings": []
+      },
+      "tool": "cadforge_active_document"
+    },
+    "active_document_before": {
+      "is_error": false,
+      "structured": {
+        "data": {
+          "document_ref": "doc_oz4biVxR4hIxjlFFH8XZsA",
+          "identity_session_ref": "ids_wcXucKdLFEbbLCvHCmHTvQ",
+          "internal_name": "_006f_public_smoke",
+          "is_active": true,
+          "is_modified": false,
+          "label": "006f-public-smoke",
+          "object_count": 4,
+          "recompute": {
+            "message_code": "RECOMPUTE_STATUS_UNAVAILABLE",
+            "status": "unknown"
+          },
+          "snapshot_ref": "snap_Yb_iIg6_tp141AKuq4s_LQ"
+        },
+        "error": null,
+        "generated_at": "2026-08-01T15:50:38.917892Z",
+        "next_cursor": null,
+        "ok": true,
+        "request_id": "req_4b227777d4dd1fc61c6f884f",
+        "schema": "cadforge.tool-result/0.7",
+        "tool": "cadforge_active_document",
+        "truncated": false,
+        "warnings": []
+      },
+      "tool": "cadforge_active_document"
+    },
+    "capabilities": {
+      "is_error": false,
+      "structured": {
+        "data": {
+          "arbitrary_property_access_enabled": false,
+          "arbitrary_python_enabled": false,
+          "bridge_compatible": true,
+          "contract_version": "cadforge-read-only/0.7",
+          "limits": {
+            "bridge_timeout_seconds": 2.0,
+            "default_page_size": 50,
+            "max_graph_depth": 1,
+            "max_graph_edges": 100,
+            "max_graph_nodes": 100,
+            "max_page_size": 100,
+            "max_result_bytes": 65536
+          },
+          "product": "CADForge",
+          "product_version": "0.7.0",
+          "protocol_version": "0.1",
+          "safety_mode": "read_only",
+          "supported_freecad_version": "1.1.1",
+          "tools": [
+            {
+              "available": true,
+              "name": "cadforge_active_document",
+              "read_only": true
+            },
+            {
+              "available": true,
+              "name": "cadforge_capabilities",
+              "read_only": true
+            },
+            {
+              "available": true,
+              "name": "cadforge_dependencies",
+              "read_only": true
+            },
+            {
+              "available": true,
+              "name": "cadforge_health",
+              "read_only": true
+            },
+            {
+              "available": true,
+              "name": "cadforge_list_objects",
+              "read_only": true
+            }
+          ],
+          "unsupported": [
+            "mutation",
+            "arbitrary_python",
+            "arbitrary_property_access",
+            "import_export",
+            "remote_control",
+            "semantic_hierarchy",
+            "state_preconditions"
+          ],
+          "write_enabled": false
+        },
+        "error": null,
+        "generated_at": "2026-08-01T15:50:38.869608Z",
+        "next_cursor": null,
+        "ok": true,
+        "request_id": "req_4e07408562bedb8b60ce05c1",
+        "schema": "cadforge.tool-result/0.7",
+        "tool": "cadforge_capabilities",
+        "truncated": false,
+        "warnings": []
+      },
+      "tool": "cadforge_capabilities"
+    },
+    "checks": {
+      "all_calls_succeeded": true,
+      "all_state_invariant": true,
+      "pagination_exercised": true,
+      "repeated_requests_succeeded": true
+    },
+    "dependencies_after": {
+      "is_error": false,
+      "structured": {
+        "data": {
+          "depth": 1,
+          "document_ref": "doc_oz4biVxR4hIxjlFFH8XZsA",
+          "edge_direction": "dependent_to_dependency",
+          "edges": [
+            {
+              "relation": "depends_on",
+              "source_object_ref": "obj_2jtNfovXypRksyjDEG4Y0g",
+              "target_object_ref": "obj_HoBLR9Ku_H0dqu0NkbQKog"
+            },
+            {
+              "relation": "depends_on",
+              "source_object_ref": "obj_2jtNfovXypRksyjDEG4Y0g",
+              "target_object_ref": "obj_YYiOT2vQ5Z5nI9197PGNLA"
+            },
+            {
+              "relation": "depends_on",
+              "source_object_ref": "obj_2jtNfovXypRksyjDEG4Y0g",
+              "target_object_ref": "obj_nsf3vSQr_kpCKmpY3T__qQ"
+            },
+            {
+              "relation": "depends_on",
+              "source_object_ref": "obj_HoBLR9Ku_H0dqu0NkbQKog",
+              "target_object_ref": "obj_nsf3vSQr_kpCKmpY3T__qQ"
+            }
+          ],
+          "interpretation": "Direct FreeCAD OutList dependencies only; no semantic hierarchy or impact claim.",
+          "nodes": [
+            {
+              "label": "006F Link Holder",
+              "object_ref": "obj_2jtNfovXypRksyjDEG4Y0g",
+              "type_id": "App::FeaturePython"
+            },
+            {
+              "label": "006F Dependent Feature",
+              "object_ref": "obj_HoBLR9Ku_H0dqu0NkbQKog",
+              "type_id": "Part::Feature"
+            },
+            {
+              "label": "006F Boss",
+              "object_ref": "obj_YYiOT2vQ5Z5nI9197PGNLA",
+              "type_id": "Part::Feature"
+            },
+            {
+              "label": "006F Base Block",
+              "object_ref": "obj_nsf3vSQr_kpCKmpY3T__qQ",
+              "type_id": "Part::Feature"
+            }
+          ],
+          "omitted_edge_count": 0,
+          "omitted_node_count": 0,
+          "revision": "snap_rvldza_GoLPni8aIVAAh1g"
+        },
+        "error": null,
+        "generated_at": "2026-08-01T15:50:41.967066Z",
+        "next_cursor": null,
+        "ok": true,
+        "request_id": "req_4b227777d4dd1fc61c6f884f",
+        "schema": "cadforge.tool-result/0.7",
+        "tool": "cadforge_dependencies",
+        "truncated": false,
+        "warnings": []
+      },
+      "tool": "cadforge_dependencies"
+    },
+    "dependencies_before": {
+      "is_error": false,
+      "structured": {
+        "data": {
+          "depth": 1,
+          "document_ref": "doc_oz4biVxR4hIxjlFFH8XZsA",
+          "edge_direction": "dependent_to_dependency",
+          "edges": [
+            {
+              "relation": "depends_on",
+              "source_object_ref": "obj_2jtNfovXypRksyjDEG4Y0g",
+              "target_object_ref": "obj_HoBLR9Ku_H0dqu0NkbQKog"
+            },
+            {
+              "relation": "depends_on",
+              "source_object_ref": "obj_2jtNfovXypRksyjDEG4Y0g",
+              "target_object_ref": "obj_YYiOT2vQ5Z5nI9197PGNLA"
+            },
+            {
+              "relation": "depends_on",
+              "source_object_ref": "obj_2jtNfovXypRksyjDEG4Y0g",
+              "target_object_ref": "obj_nsf3vSQr_kpCKmpY3T__qQ"
+            },
+            {
+              "relation": "depends_on",
+              "source_object_ref": "obj_HoBLR9Ku_H0dqu0NkbQKog",
+              "target_object_ref": "obj_nsf3vSQr_kpCKmpY3T__qQ"
+            }
+          ],
+          "interpretation": "Direct FreeCAD OutList dependencies only; no semantic hierarchy or impact claim.",
+          "nodes": [
+            {
+              "label": "006F Link Holder",
+              "object_ref": "obj_2jtNfovXypRksyjDEG4Y0g",
+              "type_id": "App::FeaturePython"
+            },
+            {
+              "label": "006F Dependent Feature",
+              "object_ref": "obj_HoBLR9Ku_H0dqu0NkbQKog",
+              "type_id": "Part::Feature"
+            },
+            {
+              "label": "006F Boss",
+              "object_ref": "obj_YYiOT2vQ5Z5nI9197PGNLA",
+              "type_id": "Part::Feature"
+            },
+            {
+              "label": "006F Base Block",
+              "object_ref": "obj_nsf3vSQr_kpCKmpY3T__qQ",
+              "type_id": "Part::Feature"
+            }
+          ],
+          "omitted_edge_count": 0,
+          "omitted_node_count": 0,
+          "revision": "snap_2wcgOjPAnvfpmqfOygHGIw"
+        },
+        "error": null,
+        "generated_at": "2026-08-01T15:50:39.043618Z",
+        "next_cursor": null,
+        "ok": true,
+        "request_id": "req_e7f6c011776e8db7cd330b54",
+        "schema": "cadforge.tool-result/0.7",
+        "tool": "cadforge_dependencies",
+        "truncated": false,
+        "warnings": []
+      },
+      "tool": "cadforge_dependencies"
+    },
+    "discovery_exact": true,
+    "health": {
+      "is_error": false,
+      "structured": {
+        "data": {
+          "layers": [
+            {
+              "name": "mcp_server",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            },
+            {
+              "name": "bridge_connectivity",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            },
+            {
+              "name": "bridge_authentication",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            },
+            {
+              "name": "protocol_compatibility",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            },
+            {
+              "name": "freecad_runtime",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            },
+            {
+              "name": "gui_dispatcher",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            },
+            {
+              "name": "active_document",
+              "remediation": null,
+              "required": false,
+              "status": "healthy"
+            },
+            {
+              "name": "package_bridge_alignment",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            }
+          ],
+          "overall": "healthy",
+          "safety_mode": "read_only",
+          "versions": {
+            "bridge": "0.1.0",
+            "freecad": "1.1.1",
+            "mcp_sdk": "1.28.1",
+            "occt": "7.8.1",
+            "product": "0.7.0",
+            "protocol": "0.1",
+            "pyside": "6.8.3",
+            "python": "3.11.14",
+            "qt": "6.8.3"
+          }
+        },
+        "error": null,
+        "generated_at": "2026-08-01T15:50:38.833906Z",
+        "next_cursor": null,
+        "ok": true,
+        "request_id": "req_d4735e3a265e16eee03f5971",
+        "schema": "cadforge.tool-result/0.7",
+        "tool": "cadforge_health",
+        "truncated": false,
+        "warnings": []
+      },
+      "tool": "cadforge_health"
+    },
+    "invariance": {
+      "active_document": true,
+      "dependency_graph": true,
+      "object_page": true
+    },
+    "object_page_after": {
+      "is_error": false,
+      "structured": {
+        "data": {
+          "accessible_object_count": 4,
+          "document_ref": "doc_oz4biVxR4hIxjlFFH8XZsA",
+          "identity_session_ref": "ids_wcXucKdLFEbbLCvHCmHTvQ",
+          "objects": [
+            {
+              "internal_name": "LinkHolder",
+              "label": "006F Link Holder",
+              "object_ref": "obj_2jtNfovXypRksyjDEG4Y0g",
+              "type_id": "App::FeaturePython",
+              "visibility": "visible"
+            },
+            {
+              "internal_name": "DependentFeature",
+              "label": "006F Dependent Feature",
+              "object_ref": "obj_HoBLR9Ku_H0dqu0NkbQKog",
+              "type_id": "Part::Feature",
+              "visibility": "hidden"
+            }
+          ],
+          "offset": 0,
+          "returned_count": 2,
+          "revision": "rev_1760cfac8e7afe9eab9d9c5a95b026c0",
+          "source_omitted_object_count": 0,
+          "source_truncated": false,
+          "total_object_count": 4
+        },
+        "error": null,
+        "generated_at": "2026-08-01T15:50:41.890478Z",
+        "next_cursor": "eyJkIjoiZG9jX296NGJpVnhSNGhJeGpsRkZIOFhac0EiLCJmIjoiMTc2MGNmYWM4ZTdhZmU5ZWFiOWQ5YzVhOTViMDI2YzBlZjEwY2U5OGEyZTY3Nzc5N2ZjOGJjZDY1Njk1YmZiNCIsImkiOiJpZHNfd2NYdWNLZExGRWJiTEN2SENtSFR2USIsIm8iOjJ9.fxHoHolnSFmGn4Z6_8BsJQ",
+        "ok": true,
+        "request_id": "req_4e07408562bedb8b60ce05c1",
+        "schema": "cadforge.tool-result/0.7",
+        "tool": "cadforge_list_objects",
+        "truncated": true,
+        "warnings": []
+      },
+      "tool": "cadforge_list_objects"
+    },
+    "object_page_one": {
+      "is_error": false,
+      "structured": {
+        "data": {
+          "accessible_object_count": 4,
+          "document_ref": "doc_oz4biVxR4hIxjlFFH8XZsA",
+          "identity_session_ref": "ids_wcXucKdLFEbbLCvHCmHTvQ",
+          "objects": [
+            {
+              "internal_name": "LinkHolder",
+              "label": "006F Link Holder",
+              "object_ref": "obj_2jtNfovXypRksyjDEG4Y0g",
+              "type_id": "App::FeaturePython",
+              "visibility": "visible"
+            },
+            {
+              "internal_name": "DependentFeature",
+              "label": "006F Dependent Feature",
+              "object_ref": "obj_HoBLR9Ku_H0dqu0NkbQKog",
+              "type_id": "Part::Feature",
+              "visibility": "hidden"
+            }
+          ],
+          "offset": 0,
+          "returned_count": 2,
+          "revision": "rev_1760cfac8e7afe9eab9d9c5a95b026c0",
+          "source_omitted_object_count": 0,
+          "source_truncated": false,
+          "total_object_count": 4
+        },
+        "error": null,
+        "generated_at": "2026-08-01T15:50:38.975165Z",
+        "next_cursor": "eyJkIjoiZG9jX296NGJpVnhSNGhJeGpsRkZIOFhac0EiLCJmIjoiMTc2MGNmYWM4ZTdhZmU5ZWFiOWQ5YzVhOTViMDI2YzBlZjEwY2U5OGEyZTY3Nzc5N2ZjOGJjZDY1Njk1YmZiNCIsImkiOiJpZHNfd2NYdWNLZExGRWJiTEN2SENtSFR2USIsIm8iOjJ9.fxHoHolnSFmGn4Z6_8BsJQ",
+        "ok": true,
+        "request_id": "req_ef2d127de37b942baad06145",
+        "schema": "cadforge.tool-result/0.7",
+        "tool": "cadforge_list_objects",
+        "truncated": true,
+        "warnings": []
+      },
+      "tool": "cadforge_list_objects"
+    },
+    "object_page_two": {
+      "is_error": false,
+      "structured": {
+        "data": {
+          "accessible_object_count": 4,
+          "document_ref": "doc_oz4biVxR4hIxjlFFH8XZsA",
+          "identity_session_ref": "ids_wcXucKdLFEbbLCvHCmHTvQ",
+          "objects": [
+            {
+              "internal_name": "Boss",
+              "label": "006F Boss",
+              "object_ref": "obj_YYiOT2vQ5Z5nI9197PGNLA",
+              "type_id": "Part::Feature",
+              "visibility": "hidden"
+            },
+            {
+              "internal_name": "BaseBlock",
+              "label": "006F Base Block",
+              "object_ref": "obj_nsf3vSQr_kpCKmpY3T__qQ",
+              "type_id": "Part::Feature",
+              "visibility": "hidden"
+            }
+          ],
+          "offset": 2,
+          "returned_count": 2,
+          "revision": "rev_1760cfac8e7afe9eab9d9c5a95b026c0",
+          "source_omitted_object_count": 0,
+          "source_truncated": false,
+          "total_object_count": 4
+        },
+        "error": null,
+        "generated_at": "2026-08-01T15:50:40.421980Z",
+        "next_cursor": null,
+        "ok": true,
+        "request_id": "req_d4735e3a265e16eee03f5971",
+        "schema": "cadforge.tool-result/0.7",
+        "tool": "cadforge_list_objects",
+        "truncated": false,
+        "warnings": []
+      },
+      "tool": "cadforge_list_objects"
+    },
+    "phase": "active",
+    "repeated_health_request_count": 10,
+    "tool_names": [
+      "cadforge_active_document",
+      "cadforge_capabilities",
+      "cadforge_dependencies",
+      "cadforge_health",
+      "cadforge_list_objects"
+    ]
+  },
+  "schema": "cadforge-006f-real-runtime/0.7",
+  "server": "<repository>/.venv/Scripts/opencad-mcp.exe"
+}

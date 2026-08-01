@@ -1,0 +1,231 @@
+{
+  "cadforge": "0.7.0",
+  "captured_at": "2026-08-01T15:50:33.018243+00:00",
+  "mcp_sdk": "1.28.1",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "result": {
+    "authentication_failure": {
+      "is_error": true,
+      "structured": {
+        "data": null,
+        "error": {
+          "code": "BRIDGE_AUTHENTICATION_FAILED",
+          "details": [],
+          "message": "The local bridge session could not be authenticated.",
+          "recovery": "Restart MCP and FreeCAD with the same local bridge session.",
+          "request_id": "req_d4735e3a265e16eee03f5971",
+          "retryable": false,
+          "schema": "cadforge.error/0.7"
+        },
+        "generated_at": "2026-08-01T15:50:32.794148Z",
+        "next_cursor": null,
+        "ok": false,
+        "request_id": "req_d4735e3a265e16eee03f5971",
+        "schema": "cadforge.tool-result/0.7",
+        "tool": "cadforge_active_document",
+        "truncated": false,
+        "warnings": []
+      },
+      "tool": "cadforge_active_document"
+    },
+    "capabilities": {
+      "is_error": false,
+      "structured": {
+        "data": {
+          "arbitrary_property_access_enabled": false,
+          "arbitrary_python_enabled": false,
+          "bridge_compatible": true,
+          "contract_version": "cadforge-read-only/0.7",
+          "limits": {
+            "bridge_timeout_seconds": 2.0,
+            "default_page_size": 50,
+            "max_graph_depth": 1,
+            "max_graph_edges": 100,
+            "max_graph_nodes": 100,
+            "max_page_size": 100,
+            "max_result_bytes": 65536
+          },
+          "product": "CADForge",
+          "product_version": "0.7.0",
+          "protocol_version": "0.1",
+          "safety_mode": "read_only",
+          "supported_freecad_version": "1.1.1",
+          "tools": [
+            {
+              "available": true,
+              "name": "cadforge_active_document",
+              "read_only": true
+            },
+            {
+              "available": true,
+              "name": "cadforge_capabilities",
+              "read_only": true
+            },
+            {
+              "available": true,
+              "name": "cadforge_dependencies",
+              "read_only": true
+            },
+            {
+              "available": true,
+              "name": "cadforge_health",
+              "read_only": true
+            },
+            {
+              "available": true,
+              "name": "cadforge_list_objects",
+              "read_only": true
+            }
+          ],
+          "unsupported": [
+            "mutation",
+            "arbitrary_python",
+            "arbitrary_property_access",
+            "import_export",
+            "remote_control",
+            "semantic_hierarchy",
+            "state_preconditions"
+          ],
+          "write_enabled": false
+        },
+        "error": null,
+        "generated_at": "2026-08-01T15:50:31.315232Z",
+        "next_cursor": null,
+        "ok": true,
+        "request_id": "req_4e07408562bedb8b60ce05c1",
+        "schema": "cadforge.tool-result/0.7",
+        "tool": "cadforge_capabilities",
+        "truncated": false,
+        "warnings": []
+      },
+      "tool": "cadforge_capabilities"
+    },
+    "checks": {
+      "authentication_failure_safe": true,
+      "mutation_rejected": true,
+      "no_active_document_typed": true
+    },
+    "discovery_exact": true,
+    "document_error_codes": [
+      "NO_ACTIVE_DOCUMENT",
+      "NO_ACTIVE_DOCUMENT",
+      "NO_ACTIVE_DOCUMENT"
+    ],
+    "health": {
+      "is_error": false,
+      "structured": {
+        "data": {
+          "layers": [
+            {
+              "name": "mcp_server",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            },
+            {
+              "name": "bridge_connectivity",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            },
+            {
+              "name": "bridge_authentication",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            },
+            {
+              "name": "protocol_compatibility",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            },
+            {
+              "name": "freecad_runtime",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            },
+            {
+              "name": "gui_dispatcher",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            },
+            {
+              "name": "active_document",
+              "remediation": "Open or activate a document in FreeCAD.",
+              "required": false,
+              "status": "unavailable"
+            },
+            {
+              "name": "package_bridge_alignment",
+              "remediation": null,
+              "required": true,
+              "status": "healthy"
+            }
+          ],
+          "overall": "healthy",
+          "safety_mode": "read_only",
+          "versions": {
+            "bridge": "0.1.0",
+            "freecad": "1.1.1",
+            "mcp_sdk": "1.28.1",
+            "occt": "7.8.1",
+            "product": "0.7.0",
+            "protocol": "0.1",
+            "pyside": "6.8.3",
+            "python": "3.11.14",
+            "qt": "6.8.3"
+          }
+        },
+        "error": null,
+        "generated_at": "2026-08-01T15:50:31.274279Z",
+        "next_cursor": null,
+        "ok": true,
+        "request_id": "req_d4735e3a265e16eee03f5971",
+        "schema": "cadforge.tool-result/0.7",
+        "tool": "cadforge_health",
+        "truncated": false,
+        "warnings": [
+          "No active document is open; system health is otherwise independent."
+        ]
+      },
+      "tool": "cadforge_health"
+    },
+    "mutation_smuggling": {
+      "is_error": true,
+      "structured": {
+        "data": null,
+        "error": {
+          "code": "INVALID_REQUEST",
+          "details": [],
+          "message": "The public tool request is invalid.",
+          "recovery": "Use only the documented fields and bounds.",
+          "request_id": "req_7902699be42c8a8e46fbbb45",
+          "retryable": false,
+          "schema": "cadforge.error/0.7"
+        },
+        "generated_at": "2026-08-01T15:50:31.383602Z",
+        "next_cursor": null,
+        "ok": false,
+        "request_id": "req_7902699be42c8a8e46fbbb45",
+        "schema": "cadforge.tool-result/0.7",
+        "tool": "cadforge_active_document",
+        "truncated": false,
+        "warnings": []
+      },
+      "tool": "cadforge_active_document"
+    },
+    "phase": "no-active",
+    "tool_names": [
+      "cadforge_active_document",
+      "cadforge_capabilities",
+      "cadforge_dependencies",
+      "cadforge_health",
+      "cadforge_list_objects"
+    ]
+  },
+  "schema": "cadforge-006f-real-runtime/0.7",
+  "server": "<repository>/.venv/Scripts/opencad-mcp.exe"
+}
