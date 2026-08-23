@@ -9,6 +9,7 @@ import pytest
 from opencad_freecad_adapter import BridgeClient, BridgeSettings
 from opencad_protocol.dependency_inspection import DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD
 from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD
+from opencad_protocol.object_inspection import OBJECT_INSPECT_METHOD
 from opencad_protocol.object_listing import DOCUMENT_LIST_OBJECTS_METHOD
 from OpenCADBridge import InitGui, commands
 from OpenCADBridge.document_lifecycle import (
@@ -569,11 +570,13 @@ def test_command_start_stop_owns_fresh_identity_session_and_static_operation(
             DOCUMENT_GET_ACTIVE_METHOD,
             DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
             DOCUMENT_LIST_OBJECTS_METHOD,
+            OBJECT_INSPECT_METHOD,
         },
         {
             DOCUMENT_GET_ACTIVE_METHOD,
             DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
             DOCUMENT_LIST_OBJECTS_METHOD,
+            OBJECT_INSPECT_METHOD,
         },
     ]
 

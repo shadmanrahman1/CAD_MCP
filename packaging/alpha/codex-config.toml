@@ -19,4 +19,5 @@ enabled_tools = [
   "cadforge_active_document",
   "cadforge_list_objects",
   "cadforge_dependencies",
+  "cadforge_inspect_object",
 ]

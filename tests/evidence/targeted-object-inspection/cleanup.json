@@ -1,0 +1,10 @@
+{
+    "schema":  "cadforge.006g-cleanup/0.1",
+    "passed":  true,
+    "listener_after":  false,
+    "freecad_running_after":  false,
+    "controller_running_after":  false,
+    "temporary_profile_present_after":  false,
+    "token_persisted":  false,
+    "installed_parity":  true
+}

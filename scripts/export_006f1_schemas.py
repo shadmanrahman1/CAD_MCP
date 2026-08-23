@@ -10,8 +10,8 @@ from opencad_mcp.setup.models import DoctorReport
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 SCHEMAS = {
-    REPOSITORY / "docs" / "contracts" / "006f1-doctor.schema.json": DoctorReport,
-    REPOSITORY / "docs" / "contracts" / "006f1-alpha-bundle.schema.json": AlphaBundleManifest,
+    REPOSITORY / "docs" / "contracts" / "006g-doctor.schema.json": DoctorReport,
+    REPOSITORY / "docs" / "contracts" / "006g-alpha-bundle.schema.json": AlphaBundleManifest,
 }
 
 

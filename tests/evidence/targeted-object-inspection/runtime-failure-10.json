@@ -1,0 +1,39 @@
+{
+  "schema": "cadforge.006g-runtime-failure/0.1",
+  "attempt": 10,
+  "passed": false,
+  "stage": "delete_recreate_lifecycle",
+  "failure_code": "exact_pending_tombstone_change_with_delayed_membership",
+  "inspection_error_code": "FREECAD_INSPECTION_FAILED",
+  "inspection_message_code": "object_lifecycle_unavailable",
+  "callback_events": [
+    {"kind": "deleted", "exact_proxy": true},
+    {
+      "kind": "changed",
+      "exact_proxy": true,
+      "document_status": "non_null",
+      "document_live_status": "exact",
+      "name_status": "string",
+      "lookup_status": "exact"
+    }
+  ],
+  "event_overflow": false,
+  "event_sequence_before": 158,
+  "event_sequence_after_remove": 159,
+  "object_lifecycle_available_before": true,
+  "object_lifecycle_available_after_remove": false,
+  "functional_fixture_matrix_passed": true,
+  "sequential_100_passed": true,
+  "concurrent_12_passed": true,
+  "public_mcp_passed": true,
+  "non_mutation_comparison_passed": true,
+  "label_identity_passed": true,
+  "delete_action_passed": true,
+  "old_id_stale_passed": true,
+  "installed_parity_before_run": true,
+  "listener_after": false,
+  "freecad_running_after": false,
+  "temporary_profile_present_after": false,
+  "token_persisted": false,
+  "raw_exception_persisted": false
+}

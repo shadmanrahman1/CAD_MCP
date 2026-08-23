@@ -21,6 +21,7 @@ from opencad_mcp.public_contract import (
     PublicError,
     PublicErrorCode,
     PublicObjectSummary,
+    PublicQuantityPropertyValue,
 )
 from pydantic import ValidationError
 
@@ -31,6 +32,7 @@ def test_public_surface_names_are_exact_and_stable() -> None:
         "cadforge_capabilities",
         "cadforge_dependencies",
         "cadforge_health",
+        "cadforge_inspect_object",
         "cadforge_list_objects",
     )
 
@@ -112,6 +114,22 @@ def test_public_error_is_typed_bounded_and_never_accepts_unknown_detail() -> Non
                 "traceback": "secret",
             }
         )
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"kind": "quantity", "number": 361.0, "unit": "deg", "display": "361 deg"},
+        {"kind": "quantity", "number": 10.0, "unit": "mm", "display": "10 centimetres"},
+        {"kind": "quantity", "number": -0.0, "unit": "mm", "display": "0 mm"},
+        {"kind": "quantity", "number": 10, "unit": "mm", "display": "10 mm"},
+    ],
+)
+def test_public_quantity_variant_rejects_noncanonical_or_confused_values(
+    payload: dict[str, object],
+) -> None:
+    with pytest.raises(ValidationError):
+        PublicQuantityPropertyValue.model_validate(payload)
 
 
 def test_worst_case_public_graph_budget_fits_result_ceiling() -> None:

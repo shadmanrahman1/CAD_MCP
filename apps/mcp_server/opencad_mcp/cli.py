@@ -80,7 +80,7 @@ def main(
         if output_format == "json":
             print(
                 json.dumps(
-                    {"schema": "cadforge.doctor-error/0.7.1", "error": "internal_failure"},
+                    {"schema": "cadforge.doctor-error/0.8.0", "error": "internal_failure"},
                     sort_keys=True,
                 )
             )

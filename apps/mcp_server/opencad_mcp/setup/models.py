@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from opencad_mcp import __version__
 
-DOCTOR_SCHEMA_VERSION = "cadforge.doctor/0.7.1"
+DOCTOR_SCHEMA_VERSION = "cadforge.doctor/0.8.0"
 MAX_TEXT_LENGTH = 512
 MAX_EVIDENCE_ITEMS = 8
 
@@ -138,13 +138,13 @@ class CheckResult(StrictModel):
 
 
 class DoctorReport(StrictModel):
-    schema_version: Literal["cadforge.doctor/0.7.1"] = Field(
+    schema_version: Literal["cadforge.doctor/0.8.0"] = Field(
         default=DOCTOR_SCHEMA_VERSION,
         alias="schema",
     )
     product: Literal["CADForge"] = "CADForge"
     product_version: str = Field(default=__version__, min_length=1, max_length=32)
-    milestone: Literal["006F.1"] = "006F.1"
+    milestone: Literal["006G"] = "006G"
     run_id: str = Field(pattern=r"^doc_[0-9a-f]{16,32}$", max_length=36)
     generated_at: datetime
     mode: Literal["read_only"] = "read_only"

@@ -12,6 +12,7 @@
 | Dependency | Reason |
 | --- | --- |
 | `bandit[toml]` | Security scanning for Python code. |
+| `cryptography` | Development-only security floor for the `pip-audit`/PyJWT dependency path; pinned above the fix for `PYSEC-2026-3552`. |
 | `pip-audit` | Python dependency vulnerability checks. |
 | `pre-commit` | Local hook runner. |
 | `pyright` | Static type checking. |

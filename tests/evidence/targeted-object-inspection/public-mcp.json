@@ -1,0 +1,105 @@
+{
+  "passed": true,
+  "requested_object_ref": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+  "schema": "cadforge.006g-public-mcp/0.1",
+  "unsupported": {
+    "data": null,
+    "error": {
+      "code": "OPERATION_UNAVAILABLE",
+      "details": [],
+      "message": "The requested read-only capability is unavailable.",
+      "recovery": "Check cadforge_health and retry after the required component is ready.",
+      "request_id": "req_4b227777d4dd1fc61c6f884f",
+      "retryable": true,
+      "schema": "cadforge.error/0.8"
+    },
+    "generated_at": "2026-08-15T08:02:25.390825Z",
+    "next_cursor": null,
+    "ok": false,
+    "request_id": "req_4b227777d4dd1fc61c6f884f",
+    "schema": "cadforge.tool-result/0.8",
+    "tool": "cadforge_inspect_object",
+    "truncated": false,
+    "warnings": []
+  },
+  "unsupported_error": true,
+  "valid": {
+    "data": {
+      "capability": {
+        "classification": "curated_properties",
+        "cost": "low",
+        "property_count": 3,
+        "supported_groups": [
+          "dimensions"
+        ],
+        "write_enabled": false
+      },
+      "complete": true,
+      "document_ref": "doc_KmZxOWX28aEhLcQo7-XLxA",
+      "identity_session_ref": "ids_k3RPF3_12LZNFVxyot-oPw",
+      "inspection_scope": "curated_type_registry",
+      "internal_name": "Box",
+      "label": "Fixture Box",
+      "object_ref": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "omissions": [],
+      "ordering": "property_id_ascending",
+      "properties": [
+        {
+          "confidence": "reported",
+          "editable": false,
+          "group": "dimensions",
+          "label": "Height",
+          "property_id": "height",
+          "source": "freecad_property",
+          "value": {
+            "display": "30 mm",
+            "kind": "quantity",
+            "number": 30.0,
+            "unit": "mm"
+          }
+        },
+        {
+          "confidence": "reported",
+          "editable": false,
+          "group": "dimensions",
+          "label": "Length",
+          "property_id": "length",
+          "source": "freecad_property",
+          "value": {
+            "display": "10 mm",
+            "kind": "quantity",
+            "number": 10.0,
+            "unit": "mm"
+          }
+        },
+        {
+          "confidence": "reported",
+          "editable": false,
+          "group": "dimensions",
+          "label": "Width",
+          "property_id": "width",
+          "source": "freecad_property",
+          "value": {
+            "display": "20 mm",
+            "kind": "quantity",
+            "number": 20.0,
+            "unit": "mm"
+          }
+        }
+      ],
+      "snapshot_ref": "snap_cvYEp81omZpb-fttZAbmPQ",
+      "truncated": false,
+      "type_id": "Part::Box"
+    },
+    "error": null,
+    "generated_at": "2026-08-15T08:02:25.245559Z",
+    "next_cursor": null,
+    "ok": true,
+    "request_id": "req_4e07408562bedb8b60ce05c1",
+    "schema": "cadforge.tool-result/0.8",
+    "tool": "cadforge_inspect_object",
+    "truncated": false,
+    "warnings": []
+  },
+  "valid_error": false
+}

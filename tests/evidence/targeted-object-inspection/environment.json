@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "schema": "cadforge.006g-environment/0.1",
+  "versions": {
+    "bridge": "0.1.0",
+    "cadforge": "0.8.0",
+    "freecad": "1.1.1",
+    "protocol": "0.1"
+  }
+}

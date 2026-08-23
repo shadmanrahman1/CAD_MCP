@@ -94,3 +94,44 @@ def test_autonomous_runtime_controller_uses_shared_lifecycle_and_owned_cleanup()
     assert "OPENCAD_BRIDGE_TOKEN" in controller
     assert "Set-Content -LiteralPath $CleanupEvidenceOutput" not in controller
     assert "--output $EvidenceOutput" in controller
+
+
+def test_006g_controller_installs_reviewed_payload_and_owns_runtime_cleanup() -> None:
+    repository = Path(__file__).resolve().parents[1]
+    bootstrap = (repository / "scripts" / "freecad_006g_runtime_bootstrap.py").read_text(
+        encoding="utf-8"
+    )
+    controller = (repository / "scripts" / "run_006g_runtime_controller.ps1").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'action == "empty"' in bootstrap
+    assert 'action == "populate"' in bootstrap
+    assert 'action == "delete"' in bootstrap
+    assert 'action == "recreate"' in bootstrap
+    assert "start_bridge_from_environment()" in bootstrap
+    assert "stop_bridge()" in bootstrap
+    assert "document.recompute()" in bootstrap
+    assert "_create_gui_modified_state_reader(FreeCADGui)" in bootstrap
+    assert "document.isModified()" not in bootstrap
+    assert 'body.newObject("Sketcher::SketchObject", "Sketch")' in bootstrap
+    assert 'body.newObject("PartDesign::Pad", "Pad")' in bootstrap
+    assert 'document.addObject("Part::Feature", "Unsupported")' in bootstrap
+    assert 'document.addObject("App::Feature", "Unsupported")' not in bootstrap
+    assert "len(self.events) >= 32" in bootstrap
+    assert '"exact_proxy": object_proxy is self._target' in bootstrap
+    assert "repr(" not in bootstrap
+    assert "document.recompute()" not in (
+        repository / "apps" / "freecad_addon" / "OpenCADBridge" / "targeted_object_adapter.py"
+    ).read_text(encoding="utf-8")
+    assert "Get-Process -Name FreeCAD" in controller
+    assert "Duplicate OpenCADBridge" in controller
+    assert "Move-Item -LiteralPath $InstalledRoot" in controller
+    assert "Get-TreeDigest -Root $StagedRoot" in controller
+    assert "ProcessWindowStyle]::Hidden" in controller
+    assert "Stop-Process -Id $OwnedProcess.Id" in controller
+    assert "Remove-ValidatedRuntimeRoot" in controller
+    assert "OPENCAD_BRIDGE_TOKEN" in controller
+    assert "Write-Output $env:OPENCAD_BRIDGE_TOKEN" not in controller
+    assert "--allow-pending" not in controller
+    assert 'sequence = 8; action = "shutdown"' in controller

@@ -1,0 +1,226 @@
+{
+  "$defs": {
+    "BundleComponent": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "$ref": "#/$defs/ComponentId"
+        },
+        "destination": {
+          "$ref": "#/$defs/DestinationCategory"
+        },
+        "media_type": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "required": {
+          "title": "Required",
+          "type": "boolean"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "maximum": 1000000000,
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "path",
+        "media_type",
+        "size_bytes",
+        "sha256",
+        "version",
+        "destination",
+        "required"
+      ],
+      "title": "BundleComponent",
+      "type": "object"
+    },
+    "ComponentId": {
+      "enum": [
+        "mcp_wheel",
+        "mcp_sdist",
+        "freecad_addon",
+        "client_configuration",
+        "documentation",
+        "license"
+      ],
+      "title": "ComponentId",
+      "type": "string"
+    },
+    "DestinationCategory": {
+      "enum": [
+        "python_environment",
+        "freecad_mod",
+        "client_config",
+        "documentation",
+        "none"
+      ],
+      "title": "DestinationCategory",
+      "type": "string"
+    },
+    "SupportedRuntime": {
+      "additionalProperties": false,
+      "properties": {
+        "bridge": {
+          "const": "0.1.0",
+          "default": "0.1.0",
+          "title": "Bridge",
+          "type": "string"
+        },
+        "freecad_supported_unvalidated": {
+          "const": "1.1.x",
+          "default": "1.1.x",
+          "title": "Freecad Supported Unvalidated",
+          "type": "string"
+        },
+        "freecad_validated": {
+          "const": "1.1.1",
+          "default": "1.1.1",
+          "title": "Freecad Validated",
+          "type": "string"
+        },
+        "mcp_sdk": {
+          "const": ">=1.28,<1.30",
+          "default": ">=1.28,<1.30",
+          "title": "Mcp Sdk",
+          "type": "string"
+        },
+        "operating_system": {
+          "const": "Windows 10/11 64-bit",
+          "default": "Windows 10/11 64-bit",
+          "title": "Operating System",
+          "type": "string"
+        },
+        "protocol": {
+          "const": "0.1",
+          "default": "0.1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "python": {
+          "const": ">=3.11,<3.12",
+          "default": ">=3.11,<3.12",
+          "title": "Python",
+          "type": "string"
+        }
+      },
+      "title": "SupportedRuntime",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "build_timestamp": {
+      "format": "date-time",
+      "title": "Build Timestamp",
+      "type": "string"
+    },
+    "bundle_name": {
+      "maxLength": 64,
+      "pattern": "^cadforge-alpha-0\\.8\\.0$",
+      "title": "Bundle Name",
+      "type": "string"
+    },
+    "components": {
+      "items": {
+        "$ref": "#/$defs/BundleComponent"
+      },
+      "maxItems": 4096,
+      "minItems": 1,
+      "title": "Components",
+      "type": "array"
+    },
+    "known_limitations": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "title": "Known Limitations",
+      "type": "array"
+    },
+    "milestone": {
+      "const": "006G",
+      "default": "006G",
+      "title": "Milestone",
+      "type": "string"
+    },
+    "product_version": {
+      "const": "0.8.0",
+      "default": "0.8.0",
+      "title": "Product Version",
+      "type": "string"
+    },
+    "schema": {
+      "const": "cadforge.alpha-bundle/0.8.0",
+      "default": "cadforge.alpha-bundle/0.8.0",
+      "title": "Schema",
+      "type": "string"
+    },
+    "source_commit": {
+      "pattern": "^[0-9a-f]{40}$",
+      "title": "Source Commit",
+      "type": "string"
+    },
+    "source_dirty": {
+      "default": false,
+      "title": "Source Dirty",
+      "type": "boolean"
+    },
+    "source_tag": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Tag"
+    },
+    "supported": {
+      "$ref": "#/$defs/SupportedRuntime",
+      "default": {
+        "bridge": "0.1.0",
+        "freecad_supported_unvalidated": "1.1.x",
+        "freecad_validated": "1.1.1",
+        "mcp_sdk": ">=1.28,<1.30",
+        "operating_system": "Windows 10/11 64-bit",
+        "protocol": "0.1",
+        "python": ">=3.11,<3.12"
+      }
+    }
+  },
+  "required": [
+    "bundle_name",
+    "source_commit",
+    "build_timestamp",
+    "components",
+    "known_limitations"
+  ],
+  "title": "AlphaBundleManifest",
+  "type": "object"
+}

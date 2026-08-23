@@ -30,10 +30,16 @@ from opencad_protocol.handshake import (
     ConnectionStatus,
     DisconnectedConnectionStatus,
 )
+from opencad_protocol.identity import ObjectSessionId
 from opencad_protocol.inspection import DocumentSummary
 from opencad_protocol.inspection_errors import (
     InspectionErrorDetails,
     InspectionResultEnvelope,
+)
+from opencad_protocol.object_inspection import (
+    OBJECT_INSPECT_METHOD,
+    ObjectInspectRequest,
+    TargetedObjectInspection,
 )
 from opencad_protocol.object_listing import DOCUMENT_LIST_OBJECTS_METHOD, ObjectSummaryCollection
 from opencad_protocol.security import MAX_PAYLOAD_BYTES
@@ -71,6 +77,7 @@ _READ_ONLY_METHODS = frozenset(
         DOCUMENT_GET_ACTIVE_METHOD,
         DOCUMENT_LIST_OBJECTS_METHOD,
         DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+        OBJECT_INSPECT_METHOD,
     }
 )
 
@@ -178,6 +185,20 @@ class BridgeClient:
             response_model=DependencyGraphSummary,
         )
 
+    def inspect_object(
+        self,
+        *,
+        object_id: ObjectSessionId,
+        request_id: str,
+    ) -> BridgeInspectionResult[TargetedObjectInspection]:
+        request = ObjectInspectRequest.model_validate({"object_id": object_id})
+        return self._call_inspection(
+            method=OBJECT_INSPECT_METHOD,
+            request_id=request_id,
+            response_model=TargetedObjectInspection,
+            params=request.model_dump(mode="json"),
+        )
+
     def _call_response(
         self,
         *,
@@ -200,8 +221,9 @@ class BridgeClient:
         method: str,
         request_id: str,
         response_model: type[InspectionValueT],
+        params: Mapping[str, Any] | None = None,
     ) -> BridgeInspectionResult[InspectionValueT]:
-        envelope = self._request_envelope(method, request_id)
+        envelope = self._request_envelope(method, request_id, params=params)
         payload = self._send_mapping(envelope)
         try:
             response = InspectionResultEnvelope.model_validate(payload)
@@ -229,7 +251,13 @@ class BridgeClient:
             raise ProtocolValidationError("bridge inspection result is invalid") from exc
         return BridgeInspectionResult(request_id=request_id, value=value)
 
-    def _request_envelope(self, method: str, request_id: str) -> RequestEnvelope:
+    def _request_envelope(
+        self,
+        method: str,
+        request_id: str,
+        *,
+        params: Mapping[str, Any] | None = None,
+    ) -> RequestEnvelope:
         if method not in _READ_ONLY_METHODS:
             raise ValueError("bridge method is outside the typed read-only allowlist")
         return RequestEnvelope(
@@ -237,7 +265,7 @@ class BridgeClient:
             request_id=request_id,
             session_token=self._settings.session_token,
             method=method,
-            params={},
+            params=dict(params or {}),
         )
 
     def _send(self, envelope: RequestEnvelope) -> ResponseEnvelope:

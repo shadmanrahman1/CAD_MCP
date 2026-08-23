@@ -28,6 +28,8 @@ ADDON_FILES = (
     "object_listing_adapter.py",
     "readonly_adapter.py",
     "response_encoding.py",
+    "targeted_object_adapter.py",
+    "typed_property_registry.py",
     "version.py",
 )
 

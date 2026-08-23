@@ -2,28 +2,33 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime
 from enum import Enum
 from typing import Annotated, Literal
 
 from mcp.types import CallToolResult
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-PUBLIC_CONTRACT_VERSION = "cadforge-read-only/0.7"
-PUBLIC_RESULT_SCHEMA_VERSION = "cadforge.tool-result/0.7"
-PUBLIC_ERROR_SCHEMA_VERSION = "cadforge.error/0.7"
+PUBLIC_CONTRACT_VERSION = "cadforge-read-only/0.8"
+PUBLIC_RESULT_SCHEMA_VERSION = "cadforge.tool-result/0.8"
+PUBLIC_ERROR_SCHEMA_VERSION = "cadforge.error/0.8"
+LEGACY_PUBLIC_RESULT_SCHEMA_VERSION = "cadforge.tool-result/0.7"
+LEGACY_PUBLIC_ERROR_SCHEMA_VERSION = "cadforge.error/0.7"
 
 CADFORGE_HEALTH = "cadforge_health"
 CADFORGE_CAPABILITIES = "cadforge_capabilities"
 CADFORGE_ACTIVE_DOCUMENT = "cadforge_active_document"
 CADFORGE_LIST_OBJECTS = "cadforge_list_objects"
 CADFORGE_DEPENDENCIES = "cadforge_dependencies"
+CADFORGE_INSPECT_OBJECT = "cadforge_inspect_object"
 
 PUBLIC_TOOL_NAMES = (
     CADFORGE_ACTIVE_DOCUMENT,
     CADFORGE_CAPABILITIES,
     CADFORGE_DEPENDENCIES,
     CADFORGE_HEALTH,
+    CADFORGE_INSPECT_OBJECT,
     CADFORGE_LIST_OBJECTS,
 )
 
@@ -67,6 +72,14 @@ class DependenciesInput(StrictModel):
     max_edges: int = Field(default=MAX_PUBLIC_GRAPH_EDGES, ge=0, le=MAX_PUBLIC_GRAPH_EDGES)
 
 
+class InspectObjectInput(StrictModel):
+    object_ref: str = Field(
+        min_length=26,
+        max_length=26,
+        pattern=r"^obj_[A-Za-z0-9_-]{22}$",
+    )
+
+
 class PublicErrorCode(str, Enum):
     NO_ACTIVE_DOCUMENT = "NO_ACTIVE_DOCUMENT"
     OBJECT_NOT_FOUND = "OBJECT_NOT_FOUND"
@@ -97,6 +110,19 @@ class PublicErrorDetail(StrictModel):
 
 class PublicError(StrictModel):
     schema_version: Literal["cadforge.error/0.7"] = Field(
+        default=LEGACY_PUBLIC_ERROR_SCHEMA_VERSION,
+        alias="schema",
+    )
+    code: PublicErrorCode
+    message: str = Field(min_length=1, max_length=MAX_PUBLIC_TEXT_LENGTH)
+    recovery: str = Field(min_length=1, max_length=MAX_PUBLIC_TEXT_LENGTH)
+    retryable: bool
+    request_id: str = Field(min_length=1, max_length=128)
+    details: tuple[PublicErrorDetail, ...] = Field(default=(), max_length=8)
+
+
+class PublicErrorV08(StrictModel):
+    schema_version: Literal["cadforge.error/0.8"] = Field(
         default=PUBLIC_ERROR_SCHEMA_VERSION,
         alias="schema",
     )
@@ -172,6 +198,126 @@ class DependencyGraphData(StrictModel):
     ]
 
 
+class PublicBooleanPropertyValue(StrictModel):
+    kind: Literal["boolean"]
+    value: bool
+
+
+class PublicQuantityPropertyValue(StrictModel):
+    kind: Literal["quantity"]
+    number: float = Field(ge=0.0, le=1_000_000_000.0, allow_inf_nan=False)
+    unit: Literal["mm", "deg"]
+    display: str = Field(min_length=4, max_length=32)
+
+    @field_validator("number", mode="before")
+    @classmethod
+    def _exact_float(cls, value: object) -> object:
+        if type(value) is not float:
+            raise ValueError("quantity number must be an exact float")
+        return value
+
+    @model_validator(mode="after")
+    def _canonical_quantity(self) -> PublicQuantityPropertyValue:
+        if type(self.number) is not float:
+            raise ValueError("quantity number must be a float")
+        if self.number == 0.0 and math.copysign(1.0, self.number) < 0:
+            raise ValueError("quantity number must not be negative zero")
+        maximum = 1_000_000_000.0 if self.unit == "mm" else 360.0
+        if self.number > maximum:
+            raise ValueError("quantity number is out of bounds")
+        token = format(self.number, ".15g")
+        if token == "-0":
+            token = "0"
+        if self.display != f"{token} {self.unit}":
+            raise ValueError("quantity display is not canonical")
+        try:
+            encoded = self.display.encode("ascii")
+        except UnicodeEncodeError as exc:
+            raise ValueError("quantity display must be ASCII") from exc
+        if len(encoded) > 32:
+            raise ValueError("quantity display exceeds its byte bound")
+        return self
+
+
+PublicPropertyValue = Annotated[
+    PublicBooleanPropertyValue | PublicQuantityPropertyValue,
+    Field(discriminator="kind"),
+]
+
+
+class PublicTypedPropertyEntry(StrictModel):
+    property_id: str = Field(pattern=r"^[a-z][a-z0-9_]{0,31}$", max_length=32)
+    label: str = Field(min_length=1, max_length=64)
+    group: Literal["dimensions", "state"]
+    value: PublicPropertyValue
+    source: Literal["freecad_property"]
+    confidence: Literal["reported"]
+    editable: Literal[False]
+
+
+class PublicPropertyOmission(StrictModel):
+    property_id: str = Field(pattern=r"^[a-z][a-z0-9_]{0,31}$", max_length=32)
+    reason: Literal["property_absent"]
+
+
+class PublicObjectInspectionCapability(StrictModel):
+    classification: Literal["curated_properties", "metadata_only"]
+    cost: Literal["low"]
+    supported_groups: tuple[Literal["dimensions", "state"], ...] = Field(max_length=2)
+    property_count: int = Field(ge=0, le=16)
+    write_enabled: Literal[False]
+
+    @model_validator(mode="after")
+    def _coherent_capability(self) -> PublicObjectInspectionCapability:
+        if self.supported_groups != tuple(sorted(set(self.supported_groups))):
+            raise ValueError("supported groups must be sorted and unique")
+        if self.classification == "metadata_only" and (
+            self.supported_groups or self.property_count
+        ):
+            raise ValueError("metadata-only capability cannot expose properties")
+        if self.classification == "curated_properties" and self.property_count == 0:
+            raise ValueError("curated capability requires properties")
+        return self
+
+
+class InspectObjectData(StrictModel):
+    document_ref: str = Field(pattern=r"^doc_[A-Za-z0-9_-]{22}$", max_length=26)
+    object_ref: str = Field(pattern=r"^obj_[A-Za-z0-9_-]{22}$", max_length=26)
+    snapshot_ref: str = Field(pattern=r"^snap_[A-Za-z0-9_-]{22}$", max_length=27)
+    identity_session_ref: str = Field(pattern=r"^ids_[A-Za-z0-9_-]{22}$", max_length=26)
+    internal_name: str = Field(min_length=1, max_length=128)
+    label: str = Field(min_length=1, max_length=256)
+    type_id: str = Field(min_length=1, max_length=128)
+    capability: PublicObjectInspectionCapability
+    properties: tuple[PublicTypedPropertyEntry, ...] = Field(max_length=16)
+    omissions: tuple[PublicPropertyOmission, ...] = Field(max_length=16)
+    complete: Literal[True]
+    truncated: Literal[False]
+    ordering: Literal["property_id_ascending"]
+    inspection_scope: Literal["curated_type_registry"]
+
+    @model_validator(mode="after")
+    def _coherent_inspection(self) -> InspectObjectData:
+        property_ids = tuple(item.property_id for item in self.properties)
+        omission_ids = tuple(item.property_id for item in self.omissions)
+        if property_ids != tuple(sorted(set(property_ids))):
+            raise ValueError("properties must be sorted and unique")
+        if omission_ids != tuple(sorted(set(omission_ids))):
+            raise ValueError("omissions must be sorted and unique")
+        if set(property_ids) & set(omission_ids):
+            raise ValueError("properties and omissions must be disjoint")
+        groups = tuple(sorted({item.group for item in self.properties}))
+        if self.capability.property_count != len(self.properties):
+            raise ValueError("capability count must match properties")
+        if self.capability.supported_groups != groups:
+            raise ValueError("capability groups must match properties")
+        if self.capability.classification == "metadata_only" and (
+            self.properties or self.omissions
+        ):
+            raise ValueError("metadata-only result cannot expose properties")
+        return self
+
+
 class PublicToolAvailability(StrictModel):
     name: Literal[
         "cadforge_health",
@@ -179,6 +325,7 @@ class PublicToolAvailability(StrictModel):
         "cadforge_active_document",
         "cadforge_list_objects",
         "cadforge_dependencies",
+        "cadforge_inspect_object",
     ]
     available: bool
     read_only: Literal[True] = True
@@ -191,21 +338,25 @@ class PublicLimits(StrictModel):
     max_graph_nodes: Literal[100] = MAX_PUBLIC_GRAPH_NODES
     max_graph_edges: Literal[100] = MAX_PUBLIC_GRAPH_EDGES
     max_result_bytes: Literal[65536] = MAX_PUBLIC_RESULT_BYTES
+    max_targeted_properties: Literal[16] = 16
+    max_quantity_display_bytes: Literal[32] = 32
+    targeted_capture_attempts: Literal[2] = 2
     bridge_timeout_seconds: float = Field(default=2.0, ge=2.0, le=2.0)
 
 
 class CapabilitiesData(StrictModel):
     product: Literal["CADForge"] = "CADForge"
     product_version: str = Field(min_length=1, max_length=32)
-    contract_version: Literal["cadforge-read-only/0.7"] = PUBLIC_CONTRACT_VERSION
+    contract_version: Literal["cadforge-read-only/0.8"] = PUBLIC_CONTRACT_VERSION
     protocol_version: Literal["0.1"] = "0.1"
     safety_mode: Literal["read_only"] = "read_only"
     write_enabled: Literal[False] = False
     arbitrary_python_enabled: Literal[False] = False
     arbitrary_property_access_enabled: Literal[False] = False
     bridge_compatible: bool
+    targeted_inspection_compatible: bool
     supported_freecad_version: Literal["1.1.1"] = SUPPORTED_FREECAD_VERSION
-    tools: tuple[PublicToolAvailability, ...] = Field(min_length=5, max_length=5)
+    tools: tuple[PublicToolAvailability, ...] = Field(min_length=6, max_length=6)
     limits: PublicLimits = PublicLimits()
     unsupported: tuple[
         Literal[
@@ -258,7 +409,7 @@ class HealthData(StrictModel):
 
 class PublicToolResultBase(StrictModel):
     schema_version: Literal["cadforge.tool-result/0.7"] = Field(
-        default=PUBLIC_RESULT_SCHEMA_VERSION,
+        default=LEGACY_PUBLIC_RESULT_SCHEMA_VERSION,
         alias="schema",
     )
     request_id: str = Field(min_length=1, max_length=128)
@@ -273,13 +424,6 @@ class PublicToolResultBase(StrictModel):
 class HealthToolResult(PublicToolResultBase):
     tool: Literal["cadforge_health"] = CADFORGE_HEALTH
     data: HealthData | None = None
-
-    _exclusive = model_validator(mode="after")(lambda self: _validate_result_exclusivity(self))
-
-
-class CapabilitiesToolResult(PublicToolResultBase):
-    tool: Literal["cadforge_capabilities"] = CADFORGE_CAPABILITIES
-    data: CapabilitiesData | None = None
 
     _exclusive = model_validator(mode="after")(lambda self: _validate_result_exclusivity(self))
 
@@ -305,7 +449,37 @@ class DependenciesToolResult(PublicToolResultBase):
     _exclusive = model_validator(mode="after")(lambda self: _validate_result_exclusivity(self))
 
 
-def _validate_result_exclusivity(result: PublicToolResultBase) -> PublicToolResultBase:
+class PublicToolResultBaseV08(StrictModel):
+    schema_version: Literal["cadforge.tool-result/0.8"] = Field(
+        default=PUBLIC_RESULT_SCHEMA_VERSION,
+        alias="schema",
+    )
+    request_id: str = Field(min_length=1, max_length=128)
+    generated_at: datetime
+    ok: bool
+    error: PublicErrorV08 | None = None
+    warnings: tuple[str, ...] = Field(default=(), max_length=MAX_PUBLIC_WARNINGS)
+    truncated: bool = False
+    next_cursor: str | None = Field(default=None, max_length=MAX_PUBLIC_CURSOR_LENGTH)
+
+
+class CapabilitiesToolResult(PublicToolResultBaseV08):
+    tool: Literal["cadforge_capabilities"] = CADFORGE_CAPABILITIES
+    data: CapabilitiesData | None = None
+
+    _exclusive = model_validator(mode="after")(lambda self: _validate_result_exclusivity(self))
+
+
+class InspectObjectToolResult(PublicToolResultBaseV08):
+    tool: Literal["cadforge_inspect_object"] = CADFORGE_INSPECT_OBJECT
+    data: InspectObjectData | None = None
+
+    _exclusive = model_validator(mode="after")(lambda self: _validate_result_exclusivity(self))
+
+
+def _validate_result_exclusivity(
+    result: PublicToolResultBase | PublicToolResultBaseV08,
+) -> PublicToolResultBase | PublicToolResultBaseV08:
     data = getattr(result, "data", None)
     error = getattr(result, "error", None)
     if result.ok and (data is None or error is not None):
@@ -320,3 +494,4 @@ CapabilitiesCallResult = Annotated[CallToolResult, CapabilitiesToolResult]
 ActiveDocumentCallResult = Annotated[CallToolResult, ActiveDocumentToolResult]
 ListObjectsCallResult = Annotated[CallToolResult, ListObjectsToolResult]
 DependenciesCallResult = Annotated[CallToolResult, DependenciesToolResult]
+InspectObjectCallResult = Annotated[CallToolResult, InspectObjectToolResult]

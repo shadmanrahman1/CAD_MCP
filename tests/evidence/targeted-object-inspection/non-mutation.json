@@ -1,0 +1,21 @@
+{
+  "compared": [
+    "active_document",
+    "active_workbench",
+    "dependency_fingerprint",
+    "document_identity",
+    "inspected_scalars",
+    "modified_state",
+    "object_count_order",
+    "object_metadata",
+    "selection",
+    "visibility"
+  ],
+  "not_observable": [
+    "transaction_history",
+    "recompute_counter"
+  ],
+  "observed_equal": true,
+  "passed": true,
+  "schema": "cadforge.006g-non-mutation/0.1"
+}

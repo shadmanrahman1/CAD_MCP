@@ -20,6 +20,7 @@ from opencad_protocol.limits import (
     OBJECT_SUMMARY_COLLECTION_SCHEMA_VERSION,
     OBJECT_SUMMARY_SCHEMA_VERSION,
 )
+from opencad_protocol.object_inspection import TargetedObjectInspection
 from opencad_protocol.object_listing import ObjectSummaryCollection
 from opencad_protocol.validation import (
     ProtocolValidationError,
@@ -266,4 +267,6 @@ def _canonical_inspection_result(value: Mapping[str, Any]) -> dict[str, Any]:
         return ObjectSummaryCollection.model_validate(value).model_dump(mode="json")
     if schema_version == DEPENDENCY_GRAPH_SCHEMA_VERSION:
         return DependencyGraphSummary.model_validate(value).model_dump(mode="json")
+    if schema_version == "targeted-object-inspection/0.1":
+        return TargetedObjectInspection.model_validate(value).model_dump(mode="json")
     raise ProtocolValidationError("result must be a known inspection schema result")

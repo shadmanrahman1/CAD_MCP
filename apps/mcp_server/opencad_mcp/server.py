@@ -16,6 +16,7 @@ from opencad_mcp.public_contract import (
     CADFORGE_CAPABILITIES,
     CADFORGE_DEPENDENCIES,
     CADFORGE_HEALTH,
+    CADFORGE_INSPECT_OBJECT,
     CADFORGE_LIST_OBJECTS,
     ActiveDocumentCallResult,
     ActiveDocumentInput,
@@ -29,6 +30,9 @@ from opencad_mcp.public_contract import (
     HealthCallResult,
     HealthInput,
     HealthToolResult,
+    InspectObjectCallResult,
+    InspectObjectInput,
+    InspectObjectToolResult,
     ListObjectsCallResult,
     ListObjectsInput,
     ListObjectsToolResult,
@@ -51,7 +55,7 @@ READ_ONLY_ANNOTATIONS = ToolAnnotations(
 mcp = FastMCP(
     "CADForge",
     instructions=(
-        "CADForge 006F exposes exactly five bounded read-only FreeCAD inspection tools. "
+        "CADForge 006G exposes exactly six bounded read-only FreeCAD inspection tools. "
         "Mutation, arbitrary Python, arbitrary property access, import, and export are unavailable."
     ),
     log_level="WARNING",
@@ -133,6 +137,20 @@ def dependencies_public_tool(
     return enforce_result_size(active_service.dependencies(request_id, inputs))
 
 
+def inspect_object_public_tool(
+    payload: dict[str, Any],
+    *,
+    request_id: str,
+    service: ReadOnlyPublicService | None = None,
+) -> InspectObjectToolResult:
+    active_service = service or ReadOnlyPublicService.from_environment()
+    try:
+        inputs = validate_input(InspectObjectInput, payload)
+    except ValueError:
+        return invalid_request_result(InspectObjectToolResult, request_id)
+    return enforce_result_size(active_service.inspect_object(request_id, inputs))
+
+
 @mcp.tool(
     name=CADFORGE_HEALTH,
     title="Check CADForge health",
@@ -155,7 +173,7 @@ def cadforge_health(detail: Any = "basic", *, ctx: Context) -> HealthCallResult:
     name=CADFORGE_CAPABILITIES,
     title="Discover CADForge capabilities",
     description=(
-        "Report the exact five-tool read-only surface, active safety bounds, compatibility, "
+        "Report the exact six-tool read-only surface, active safety bounds, compatibility, "
         "and unavailable future capabilities."
     ),
     annotations=READ_ONLY_ANNOTATIONS,
@@ -241,6 +259,24 @@ def cadforge_dependencies(
     return _call_result(result)
 
 
+@mcp.tool(
+    name=CADFORGE_INSPECT_OBJECT,
+    title="Inspect one FreeCAD object",
+    description=(
+        "Return bounded typed scalar properties for one current opaque object reference. "
+        "Property selection, arbitrary access, geometry, and mutation are unavailable."
+    ),
+    annotations=READ_ONLY_ANNOTATIONS,
+    structured_output=True,
+)
+def cadforge_inspect_object(object_ref: Any, *, ctx: Context) -> InspectObjectCallResult:
+    result = inspect_object_public_tool(
+        _raw_arguments(ctx, {"object_ref": object_ref}),
+        request_id=_correlation_id(ctx.request_id),
+    )
+    return _call_result(result)
+
+
 def _raw_arguments(ctx: Context, parsed: dict[str, Any]) -> dict[str, Any]:
     request = ctx.request_context.request
     params = getattr(request, "params", None)
@@ -261,6 +297,7 @@ PublicToolResult = (
     | ActiveDocumentToolResult
     | ListObjectsToolResult
     | DependenciesToolResult
+    | InspectObjectToolResult
 )
 
 
@@ -300,6 +337,7 @@ for _tool_name, _input_model in (
     (CADFORGE_ACTIVE_DOCUMENT, ActiveDocumentInput),
     (CADFORGE_LIST_OBJECTS, ListObjectsInput),
     (CADFORGE_DEPENDENCIES, DependenciesInput),
+    (CADFORGE_INSPECT_OBJECT, InspectObjectInput),
 ):
     _freeze_input_schema(_tool_name, _input_model)
 
@@ -322,6 +360,8 @@ async def _dispatch_public_call(
         return _call_result(list_objects_public_tool(arguments, request_id=request_id))
     if tool_name == CADFORGE_DEPENDENCIES:
         return _call_result(dependencies_public_tool(arguments, request_id=request_id))
+    if tool_name == CADFORGE_INSPECT_OBJECT:
+        return _call_result(inspect_object_public_tool(arguments, request_id=request_id))
     return CallToolResult(
         content=[TextContent(type="text", text="Unknown CADForge public tool.")],
         isError=True,

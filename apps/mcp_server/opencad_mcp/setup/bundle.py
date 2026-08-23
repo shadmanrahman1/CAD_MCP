@@ -10,7 +10,7 @@ from pydantic import Field, model_validator
 from opencad_mcp.setup.installer import ComponentId, DestinationCategory, validate_relative_path
 from opencad_mcp.setup.models import StrictModel
 
-BUNDLE_SCHEMA_VERSION = "cadforge.alpha-bundle/0.7.1"
+BUNDLE_SCHEMA_VERSION = "cadforge.alpha-bundle/0.8.0"
 
 
 class SupportedRuntime(StrictModel):
@@ -41,13 +41,13 @@ class BundleComponent(StrictModel):
 
 
 class AlphaBundleManifest(StrictModel):
-    schema_version: Literal["cadforge.alpha-bundle/0.7.1"] = Field(
+    schema_version: Literal["cadforge.alpha-bundle/0.8.0"] = Field(
         default=BUNDLE_SCHEMA_VERSION,
         alias="schema",
     )
-    bundle_name: str = Field(pattern=r"^cadforge-alpha-0\.7\.1$", max_length=64)
-    milestone: Literal["006F.1"] = "006F.1"
-    product_version: Literal["0.7.1"] = "0.7.1"
+    bundle_name: str = Field(pattern=r"^cadforge-alpha-0\.8\.0$", max_length=64)
+    milestone: Literal["006G"] = "006G"
+    product_version: Literal["0.8.0"] = "0.8.0"
     source_commit: str = Field(pattern=r"^[0-9a-f]{40}$")
     source_tag: str | None = Field(default=None, max_length=128)
     source_dirty: bool = False

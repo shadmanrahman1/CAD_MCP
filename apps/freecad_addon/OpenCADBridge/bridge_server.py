@@ -41,6 +41,11 @@ from opencad_protocol.inspection_errors import (
     InspectionResultEnvelope,
     inspection_error,
 )
+from opencad_protocol.object_inspection import (
+    OBJECT_INSPECT_METHOD,
+    ObjectInspectRequest,
+    TargetedObjectInspection,
+)
 from opencad_protocol.object_listing import (
     DOCUMENT_LIST_OBJECTS_METHOD,
     DocumentListObjectsRequest,
@@ -67,6 +72,7 @@ _DISPATCHED_METHODS = {
     DOCUMENT_GET_ACTIVE_METHOD,
     DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
     DOCUMENT_LIST_OBJECTS_METHOD,
+    OBJECT_INSPECT_METHOD,
 }
 _DOCUMENT_GET_ACTIVE_ERRORS = {
     InspectionErrorCode.NO_ACTIVE_DOCUMENT,
@@ -80,10 +86,17 @@ _DOCUMENT_LIST_OBJECTS_ERRORS = {
     InspectionErrorCode.FREECAD_INSPECTION_FAILED,
 }
 _DOCUMENT_DEPENDENCY_GRAPH_ERRORS = _DOCUMENT_LIST_OBJECTS_ERRORS
+_OBJECT_INSPECT_ERRORS = {
+    InspectionErrorCode.NO_ACTIVE_DOCUMENT,
+    InspectionErrorCode.STALE_OBJECT_ID,
+    InspectionErrorCode.INSPECTION_LIMIT_EXCEEDED,
+    InspectionErrorCode.FREECAD_INSPECTION_FAILED,
+}
 _DOCUMENT_REQUEST_MODELS = {
     DOCUMENT_GET_ACTIVE_METHOD: DocumentGetActiveRequest,
     DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD: DocumentGetDependencyGraphRequest,
     DOCUMENT_LIST_OBJECTS_METHOD: DocumentListObjectsRequest,
+    OBJECT_INSPECT_METHOD: ObjectInspectRequest,
 }
 
 
@@ -400,6 +413,10 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
             self._handle_document_get_dependency_graph(server, request, started_at)
             return
 
+        if request.method == OBJECT_INSPECT_METHOD:
+            self._handle_object_inspect(server, request, started_at)
+            return
+
         if request.method != "bridge.handshake":
             self._write_error(
                 request_id=request.request_id,
@@ -693,6 +710,83 @@ class _BridgeRequestHandler(socketserver.BaseRequestHandler):
                 request_id=request_id,
                 ok=True,
                 result=graph.model_dump(mode="json"),
+                error=None,
+            )
+        self._write_response(response, prepared_line=prepared_line)
+
+    def _handle_object_inspect(
+        self,
+        server: _ThreadingBridgeServer,
+        request: RequestEnvelope,
+        started_at: float,
+    ) -> None:
+        try:
+            ObjectInspectRequest.model_validate(request.params)
+        except ProtocolValidationError:
+            self._write_invalid_dispatch_params(request.request_id)
+            return
+        dispatcher = server.dispatcher
+        if dispatcher is None:
+            self._write_error(
+                request_id=request.request_id,
+                error=ErrorDetails(
+                    code=BridgeErrorCode.DISPATCHER_UNAVAILABLE,
+                    retryable=True,
+                    message="The FreeCAD GUI dispatcher is unavailable.",
+                ),
+            )
+            return
+        timeout_seconds = server.config.request_timeout_seconds - (time.monotonic() - started_at)
+        try:
+            submission = dispatcher.submit_with_metadata(
+                operation=request.method,
+                payload=request.params,
+                request_id=request.request_id,
+                timeout_seconds=timeout_seconds,
+            )
+        except DispatcherSubmissionError as exc:
+            self._write_error(request_id=request.request_id, error=exc.error)
+            return
+        self._write_object_inspection_outcome(
+            request.request_id,
+            submission.result,
+            submission.encoded_line,
+        )
+
+    def _write_object_inspection_outcome(
+        self,
+        request_id: str,
+        outcome: dict[str, Any],
+        prepared_line: bytes | None,
+    ) -> None:
+        try:
+            inspection = TargetedObjectInspection.model_validate(outcome)
+        except ProtocolValidationError:
+            try:
+                error = InspectionErrorDetails.model_validate(outcome)
+            except (ProtocolValidationError, ValueError):
+                error = inspection_error(
+                    InspectionErrorCode.FREECAD_INSPECTION_FAILED,
+                    "schema_validation_failed",
+                )
+            if error.code not in _OBJECT_INSPECT_ERRORS:
+                error = inspection_error(
+                    InspectionErrorCode.FREECAD_INSPECTION_FAILED,
+                    "schema_validation_failed",
+                )
+            response = InspectionResultEnvelope(
+                protocol_version=PROTOCOL_VERSION,
+                request_id=request_id,
+                ok=False,
+                result=None,
+                error=error,
+            )
+        else:
+            response = InspectionResultEnvelope(
+                protocol_version=PROTOCOL_VERSION,
+                request_id=request_id,
+                ok=True,
+                result=inspection.model_dump(mode="json"),
                 error=None,
             )
         self._write_response(response, prepared_line=prepared_line)

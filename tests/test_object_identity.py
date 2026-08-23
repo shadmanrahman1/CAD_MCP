@@ -24,6 +24,10 @@ class _ByteSource:
 class _Document:
     def __init__(self, name: str = "Unnamed") -> None:
         self.Name = name
+        self.Objects: list[_Object] = []
+
+    def getObject(self, name: str) -> _Object | None:
+        return next((item for item in self.Objects if item.Name == name), None)
 
 
 class _Object:
@@ -31,6 +35,7 @@ class _Object:
         self.Document = document
         self.Name = name
         self.Label = label or name
+        document.Objects.append(self)
 
 
 def _runtime() -> tuple[DocumentLifecycleTracker, IdentitySession]:
@@ -84,6 +89,63 @@ def test_same_live_object_and_label_rename_preserve_id_with_fresh_snapshot() -> 
     assert second.snapshot_id != first_snapshot_id
     _commit(second, 1)
     assert session.object_entry_count == 1
+
+
+def test_resolver_returns_only_the_current_live_proxy_without_state_change() -> None:
+    tracker, session = _runtime()
+    document = _Document()
+    item = _Object(document, "Box", "First")
+    batch = _prepare(tracker, session, document, (item,))
+    object_id = batch.objects[0].object_id
+    _commit(batch, 1)
+    before = tracker.coordinator.state
+
+    resolved = session.resolve_object_id(object_id, document)
+
+    assert resolved.object_id == object_id
+    assert resolved.object_proxy is item
+    assert resolved.document is document
+    assert resolved.internal_name == "Box"
+    assert resolved.base_state is before
+    assert tracker.coordinator.state is before
+
+
+def test_resolver_allows_label_change_but_rejects_name_change_and_foreign_document() -> None:
+    tracker, session = _runtime()
+    document = _Document()
+    item = _Object(document, "Box", "First")
+    batch = _prepare(tracker, session, document, (item,))
+    object_id = batch.objects[0].object_id
+    _commit(batch, 1)
+
+    item.Label = "Renamed"
+    assert session.resolve_object_id(object_id, document).object_proxy is item
+
+    with pytest.raises(IdentitySessionError, match="stale_object_id"):
+        session.resolve_object_id(object_id, _Document("Foreign"))
+
+    item.Name = "Changed"
+    with pytest.raises(IdentitySessionError, match="stale_object_id"):
+        session.resolve_object_id(object_id, document)
+
+
+def test_resolver_never_falls_back_to_reused_name_or_unknown_id() -> None:
+    tracker, session = _runtime()
+    document = _Document()
+    item = _Object(document, "Box")
+    batch = _prepare(tracker, session, document, (item,))
+    old_id = batch.objects[0].object_id
+    _commit(batch, 1)
+    document.Objects.remove(item)
+    replacement = _Object(document, "Box")
+
+    with pytest.raises(IdentitySessionError, match="stale_object_id"):
+        session.resolve_object_id(old_id, document)
+    assert replacement is not item
+
+    unknown = identity_module.ObjectSessionId.model_validate("obj_ZZZZZZZZZZZZZZZZZZZZZZ")
+    with pytest.raises(IdentitySessionError, match="stale_object_id"):
+        session.resolve_object_id(unknown, document)
 
 
 def test_internal_name_change_and_delete_recreate_receive_new_object_ids() -> None:

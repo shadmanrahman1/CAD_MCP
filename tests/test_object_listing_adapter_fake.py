@@ -12,6 +12,7 @@ from OpenCADBridge import object_listing_adapter as adapter_module
 from OpenCADBridge.document_lifecycle import DocumentLifecycleTracker
 from OpenCADBridge.identity_session import IdentitySession
 from OpenCADBridge.object_listing_adapter import inspect_active_document_objects
+from OpenCADBridge.targeted_object_adapter import inspect_object
 
 
 class _ByteSource:
@@ -191,6 +192,66 @@ def test_one_object_maps_only_allowlisted_fields_and_uses_two_acquisitions() -> 
     assert collection.objects[0].visibility == VisibilityStatus.VISIBLE
     assert collection.objects[0].has_shape is None
     assert collection.objects[0].property_categories == ()
+
+
+def test_delete_terminal_change_list_and_fresh_recreate_rotate_identity() -> None:
+    tracker, session = _runtime()
+    document = _Document()
+    deleted = _Object(document, "Cylinder", type_id="Part::Cylinder")
+    survivor = _Object(document, "Box", type_id="Part::Box")
+    document.set_sequences([deleted, survivor], [deleted, survivor])
+    freecad = _FreeCAD(document)
+
+    before = ObjectSummaryCollection.model_validate(_inspect(freecad, tracker, session))
+    before_by_name = {item.internal_name: item for item in before.objects}
+    old_id = before_by_name["Cylinder"].object_id
+    survivor_id = before_by_name["Box"].object_id
+
+    assert tracker.mark_object_deleted(deleted)
+    document.set_sequences([survivor], [survivor])
+    deleted.Document = None  # type: ignore[assignment]
+    tracker.mark_object_changed(deleted, "Label", current_membership_proven=None)
+
+    stale = InspectionErrorDetails.model_validate(
+        inspect_object(
+            freecad_module=freecad,
+            identity_session=session,
+            lifecycle_tracker=tracker,
+            object_id=old_id,
+            request_id="old-after-delete",
+        )
+    )
+    assert stale.code == InspectionErrorCode.STALE_OBJECT_ID
+    after_delete = ObjectSummaryCollection.model_validate(
+        _inspect(freecad, tracker, session, "objects-after-delete")
+    )
+    assert [item.internal_name for item in after_delete.objects] == ["Box"]
+    assert after_delete.objects[0].object_id == survivor_id
+
+    recreated = _Object(document, "Cylinder", type_id="Part::Cylinder")
+    document.set_sequences([survivor, recreated], [survivor, recreated])
+    tracker.mark_object_changed(recreated, "Label", current_membership_proven=True)
+    assert tracker.register_created_object(
+        recreated,
+        document,
+        current_membership_proven=True,
+    )
+    after_recreate = ObjectSummaryCollection.model_validate(
+        _inspect(freecad, tracker, session, "objects-after-recreate")
+    )
+    after_by_name = {item.internal_name: item for item in after_recreate.objects}
+    assert after_by_name["Box"].object_id == survivor_id
+    assert after_by_name["Cylinder"].object_id != old_id
+    stale_again = InspectionErrorDetails.model_validate(
+        inspect_object(
+            freecad_module=freecad,
+            identity_session=session,
+            lifecycle_tracker=tracker,
+            object_id=old_id,
+            request_id="old-after-recreate",
+        )
+    )
+    assert stale_again.code == InspectionErrorCode.STALE_OBJECT_ID
 
 
 def test_missing_view_object_is_unknown_and_native_order_is_preserved() -> None:

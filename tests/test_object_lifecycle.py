@@ -130,7 +130,269 @@ def test_duplicate_create_after_confirmation_fails_object_capability() -> None:
     binding.detach()
 
 
-def test_delete_then_change_cannot_revive_object() -> None:
+def test_delete_then_terminal_change_keeps_tombstone_without_reviving_object() -> None:
+    freecad = _FreeCAD()
+    tracker = DocumentLifecycleTracker()
+    binding = FreeCADLifecycleObserverBinding(freecad, tracker)
+    document = _Document()
+    item = _Object(document)
+    _open(freecad, document)
+
+    assert binding.attach()
+    observer = freecad.observers[0]
+    observer.slotCreatedObject(item)
+    observer.slotDeletedObject(item)
+    document.objects.pop(item.Name)
+    revision_after_delete = tracker.coordinator.state.revision
+    observer.slotChangedObject(item, "Label")
+
+    assert tracker.is_available
+    assert tracker.is_object_available
+    assert tracker.object_record_count == 0
+    assert tracker.tombstone_count == 1
+    assert tracker.coordinator.state.revision == revision_after_delete
+    tombstone = tracker.coordinator.state.object_tombstones[0]
+    assert tombstone.object_ref() is item
+    assert tombstone.pending_recreate
+    binding.detach()
+
+
+def test_delete_then_terminal_change_does_not_hide_surviving_live_object() -> None:
+    freecad = _FreeCAD()
+    tracker = DocumentLifecycleTracker()
+    binding = FreeCADLifecycleObserverBinding(freecad, tracker)
+    document = _Document()
+    deleted = _Object(document)
+    survivor = _Object(document, "Survivor")
+    _open(freecad, document)
+
+    assert binding.attach()
+    observer = freecad.observers[0]
+    observer.slotCreatedObject(deleted)
+    observer.slotCreatedObject(survivor)
+    observer.slotDeletedObject(deleted)
+    document.objects.pop(deleted.Name)
+    observer.slotChangedObject(deleted, "Label")
+
+    document_handle = tracker.probe_live(document)
+    survivor_handle = tracker.probe_object(document, document_handle, survivor)
+    assert tracker.object_is_current(document, survivor, survivor_handle)
+    assert tracker.is_object_available
+    assert tracker.object_record_count == 1
+    assert tracker.tombstone_count == 1
+    binding.detach()
+
+
+def test_terminal_change_for_invalidated_exact_deleted_proxy_is_ignored() -> None:
+    class _InvalidAfterDelete:
+        def __init__(self, document: _Document) -> None:
+            self._document = document
+            self._name = "Object"
+            self.invalid = False
+            document.objects[self._name] = self  # type: ignore[assignment]
+
+        @property
+        def Document(self) -> _Document:  # noqa: N802
+            if self.invalid:
+                raise RuntimeError("deleted proxy")
+            return self._document
+
+        @property
+        def Name(self) -> str:  # noqa: N802
+            if self.invalid:
+                raise RuntimeError("deleted proxy")
+            return self._name
+
+    freecad = _FreeCAD()
+    tracker = DocumentLifecycleTracker()
+    binding = FreeCADLifecycleObserverBinding(freecad, tracker)
+    document = _Document()
+    item = _InvalidAfterDelete(document)
+    _open(freecad, document)
+
+    assert binding.attach()
+    observer = freecad.observers[0]
+    observer.slotCreatedObject(item)
+    document.objects.pop("Object")
+    observer.slotDeletedObject(item)
+    item.invalid = True
+    observer.slotChangedObject(item, "Label")
+
+    assert tracker.is_available
+    assert tracker.is_object_available
+    assert tracker.object_record_count == 0
+    assert tracker.tombstone_count == 1
+    binding.detach()
+
+
+def test_terminal_change_for_exact_deleted_proxy_with_null_document_is_ignored() -> None:
+    freecad = _FreeCAD()
+    tracker = DocumentLifecycleTracker()
+    binding = FreeCADLifecycleObserverBinding(freecad, tracker)
+    document = _Document()
+    item = _Object(document)
+    _open(freecad, document)
+
+    assert binding.attach()
+    observer = freecad.observers[0]
+    observer.slotCreatedObject(item)
+    observer.slotDeletedObject(item)
+    document.objects.pop(item.Name)
+    item.Document = None  # type: ignore[assignment]
+    observer.slotChangedObject(item, "Label")
+
+    assert tracker.is_available
+    assert tracker.is_object_available
+    assert tracker.object_record_count == 0
+    assert tracker.tombstone_count == 1
+    binding.detach()
+
+
+def test_terminal_change_with_indeterminate_membership_keeps_tombstone() -> None:
+    class _RaisingLookupDocument(_Document):
+        lookup_raises = False
+
+        def getObject(self, name: str) -> _Object | None:  # noqa: N802
+            if self.lookup_raises:
+                raise RuntimeError("lookup unavailable")
+            return super().getObject(name)
+
+    freecad = _FreeCAD()
+    tracker = DocumentLifecycleTracker()
+    binding = FreeCADLifecycleObserverBinding(freecad, tracker)
+    document = _RaisingLookupDocument()
+    item = _Object(document)
+    _open(freecad, document)
+
+    assert binding.attach()
+    observer = freecad.observers[0]
+    observer.slotCreatedObject(item)
+    observer.slotDeletedObject(item)
+    document.lookup_raises = True
+    observer.slotChangedObject(item, "Label")
+
+    assert tracker.is_available
+    assert tracker.is_object_available
+    assert tracker.object_record_count == 0
+    assert tracker.tombstone_count == 1
+    observer.slotCreatedObject(item)
+    assert not tracker.is_object_available
+    binding.detach()
+
+
+def test_terminal_change_with_raising_lookup_accessor_keeps_tombstone() -> None:
+    class _RaisingLookupAccessorDocument(_Document):
+        lookup_raises = False
+
+        @property
+        def getObject(self) -> Any:  # type: ignore[override]  # noqa: N802
+            if self.lookup_raises:
+                raise RuntimeError("lookup accessor unavailable")
+            return super().getObject
+
+    freecad = _FreeCAD()
+    tracker = DocumentLifecycleTracker()
+    binding = FreeCADLifecycleObserverBinding(freecad, tracker)
+    document = _RaisingLookupAccessorDocument()
+    item = _Object(document)
+    _open(freecad, document)
+
+    assert binding.attach()
+    observer = freecad.observers[0]
+    observer.slotCreatedObject(item)
+    observer.slotDeletedObject(item)
+    document.objects.pop(item.Name)
+    document.lookup_raises = True
+    observer.slotChangedObject(item, "Label")
+
+    assert tracker.is_available
+    assert tracker.is_object_available
+    assert tracker.object_record_count == 0
+    assert tracker.tombstone_count == 1
+    observer.slotCreatedObject(item)
+    assert not tracker.is_object_available
+    binding.detach()
+
+
+def test_unexpected_membership_helper_error_fails_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    freecad = _FreeCAD()
+    tracker = DocumentLifecycleTracker()
+    binding = FreeCADLifecycleObserverBinding(freecad, tracker)
+    document = _Document()
+    item = _Object(document)
+    _open(freecad, document)
+
+    assert binding.attach()
+    observer = freecad.observers[0]
+    observer.slotCreatedObject(item)
+
+    def fail_membership(*_args: Any) -> bool | None:
+        raise RuntimeError("unexpected membership failure")
+
+    monkeypatch.setattr(observer, "_current_membership_status", fail_membership)
+    observer.slotChangedObject(item, "Label")
+
+    assert tracker.is_available
+    assert not tracker.is_object_available
+    assert tracker.object_record_count == 0
+    binding.detach()
+
+
+def test_renamed_absent_deleted_proxy_change_cannot_revive_tombstone() -> None:
+    freecad = _FreeCAD()
+    tracker = DocumentLifecycleTracker()
+    binding = FreeCADLifecycleObserverBinding(freecad, tracker)
+    document = _Document()
+    item = _Object(document, "Before")
+    _open(freecad, document)
+
+    assert binding.attach()
+    observer = freecad.observers[0]
+    observer.slotCreatedObject(item)
+    observer.slotDeletedObject(item)
+    document.objects.pop("Before")
+    item.Name = "After"
+    observer.slotChangedObject(item, "Name")
+
+    assert tracker.is_available
+    assert tracker.is_object_available
+    assert tracker.object_record_count == 0
+    assert tracker.tombstone_count == 1
+    observer.slotCreatedObject(item)
+    assert not tracker.is_object_available
+    binding.detach()
+
+
+def test_moved_absent_deleted_proxy_change_cannot_revive_tombstone() -> None:
+    freecad = _FreeCAD()
+    tracker = DocumentLifecycleTracker()
+    binding = FreeCADLifecycleObserverBinding(freecad, tracker)
+    first_document = _Document("First")
+    second_document = _Document("Second")
+    item = _Object(first_document)
+    _open(freecad, first_document)
+    _open(freecad, second_document)
+
+    assert binding.attach()
+    observer = freecad.observers[0]
+    observer.slotCreatedObject(item)
+    observer.slotDeletedObject(item)
+    first_document.objects.pop(item.Name)
+    item.Document = second_document
+    observer.slotChangedObject(item, "Label")
+
+    assert tracker.is_available
+    assert tracker.is_object_available
+    assert tracker.object_record_count == 0
+    assert tracker.tombstone_count == 1
+    observer.slotCreatedObject(item)
+    assert not tracker.is_object_available
+    binding.detach()
+
+
+def test_delete_then_change_with_retained_membership_is_rejected_at_read_boundary() -> None:
     freecad = _FreeCAD()
     tracker = DocumentLifecycleTracker()
     binding = FreeCADLifecycleObserverBinding(freecad, tracker)
@@ -145,9 +407,38 @@ def test_delete_then_change_cannot_revive_object() -> None:
     observer.slotChangedObject(item, "Label")
 
     assert tracker.is_available
+    assert tracker.is_object_available
+    assert tracker.object_record_count == 0
+    assert tracker.tombstone_count == 1
+    document_handle = tracker.probe_live(document)
+    with pytest.raises(DocumentLifecycleError, match="object_lifecycle_unavailable"):
+        tracker.probe_object(document, document_handle, item)
+    assert not tracker.is_object_available
+    binding.detach()
+
+
+def test_old_proxy_change_after_fresh_recreate_fails_closed() -> None:
+    freecad = _FreeCAD()
+    tracker = DocumentLifecycleTracker()
+    binding = FreeCADLifecycleObserverBinding(freecad, tracker)
+    document = _Document()
+    deleted = _Object(document)
+    _open(freecad, document)
+
+    assert binding.attach()
+    observer = freecad.observers[0]
+    observer.slotCreatedObject(deleted)
+    observer.slotDeletedObject(deleted)
+    recreated = _Object(document, deleted.Name)
+    observer.slotChangedObject(recreated, "Label")
+    observer.slotCreatedObject(recreated)
+    assert not tracker.coordinator.state.object_tombstones[0].pending_recreate
+
+    observer.slotChangedObject(deleted, "Label")
+
+    assert tracker.is_available
     assert not tracker.is_object_available
     assert tracker.object_record_count == 0
-    assert tracker.tombstone_count == 0
     binding.detach()
 
 
@@ -362,8 +653,11 @@ def test_name_change_updates_lifecycle_name_and_guards_delete_tombstone() -> Non
     assert state.object_lifecycle_records[0].internal_name_at_registration == "After"
     observer.slotDeletedObject(item)
     assert tracker.coordinator.state.object_tombstones[0].internal_name_at_deletion == "After"
+    document.objects.pop("After")
     observer.slotChangedObject(item, "Label")
-    assert not tracker.is_object_available
+    assert tracker.is_object_available
+    assert tracker.object_record_count == 0
+    assert tracker.tombstone_count == 1
     binding.detach()
 
 
@@ -411,6 +705,12 @@ def test_deleted_proxy_cannot_evade_tombstone_by_changing_name_or_document() -> 
     observer.slotChangedObject(item, "Name")
 
     assert tracker.is_available
+    assert tracker.is_object_available
+    assert tracker.object_record_count == 0
+    assert tracker.tombstone_count == 1
+
+    observer.slotCreatedObject(item)
+
     assert not tracker.is_object_available
     assert tracker.object_record_count == 0
     binding.detach()
@@ -582,7 +882,7 @@ def test_nonweak_tombstone_and_candidate_references_clear_on_capability_failure(
     state = tracker.coordinator.state
     tombstone_ref = state.object_tombstones[0].object_ref
     candidate_ref = state.object_recreate_candidates[0].object_ref
-    observer.slotChangedObject(deleted, "Label")
+    observer.slotDeletedObject(deleted)
 
     assert not tracker.is_object_available
     assert tombstone_ref() is None

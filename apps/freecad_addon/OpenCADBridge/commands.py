@@ -40,6 +40,7 @@ try:
     from .identity_session import IdentitySession
     from .object_listing_adapter import create_document_list_objects_operation
     from .readonly_adapter import create_document_get_active_operation
+    from .targeted_object_adapter import create_object_inspect_operation
 except ImportError:  # Staged FreeCAD add-on imports modules from its root directory.
     from bridge_server import (  # type: ignore
         DEFAULT_BRIDGE_HOST,
@@ -63,10 +64,12 @@ except ImportError:  # Staged FreeCAD add-on imports modules from its root direc
     from identity_session import IdentitySession  # type: ignore
     from object_listing_adapter import create_document_list_objects_operation  # type: ignore
     from readonly_adapter import create_document_get_active_operation  # type: ignore
+    from targeted_object_adapter import create_object_inspect_operation  # type: ignore
 
 from opencad_protocol.dependency_inspection import DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD
 from opencad_protocol.document import DOCUMENT_GET_ACTIVE_METHOD
 from opencad_protocol.handshake import BridgeHandshakeResult
+from opencad_protocol.object_inspection import OBJECT_INSPECT_METHOD
 from opencad_protocol.object_listing import DOCUMENT_LIST_OBJECTS_METHOD
 from opencad_protocol.validation import ProtocolValidationError
 from opencad_protocol.version import BRIDGE_VERSION, PROTOCOL_VERSION
@@ -158,7 +161,7 @@ def collect_runtime_snapshot(
             python_version=platform.python_version(),
             occt_version=occt_version,
             session_id=session_id,
-            capabilities=("health", "document_read"),
+            capabilities=("health", "document_read", "targeted_object_inspection"),
         )
     except ProtocolValidationError as exc:
         raise RuntimeUnavailableError(str(exc)) from exc
@@ -244,6 +247,11 @@ def start_bridge_from_environment(
                     lifecycle_tracker,
                     modified_state_reader,
                 )
+            ),
+            OBJECT_INSPECT_METHOD: create_object_inspect_operation(
+                freecad_runtime,
+                identity_session,
+                lifecycle_tracker,
             ),
         }
         if dispatcher_factory is not None:

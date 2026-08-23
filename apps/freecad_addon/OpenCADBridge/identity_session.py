@@ -101,6 +101,21 @@ class PreparedObjectIdentity:
 
 
 @dataclass(frozen=True)
+class ResolvedObjectIdentity:
+    """Private proof that an opaque object ID names one current live proxy."""
+
+    object_id: ObjectSessionId
+    document_id: DocumentSessionId
+    identity_session_id: IdentitySessionId
+    internal_name: str
+    document: Any
+    object_proxy: Any
+    document_lifecycle: DocumentLifecycleHandle
+    object_lifecycle: ObjectLifecycleHandle
+    base_state: BridgeGenerationState
+
+
+@dataclass(frozen=True)
 class PreparedObjectBatch:
     coordinator: BridgeGenerationStateCoordinator
     base_state: BridgeGenerationState
@@ -321,6 +336,117 @@ class IdentitySession:
             return self._lifecycle_tracker.probe_live(document)
         except DocumentLifecycleError as exc:
             raise IdentitySessionError(exc.message_code) from exc
+
+    def resolve_object_id(
+        self,
+        object_id: ObjectSessionId,
+        active_document: Any,
+    ) -> ResolvedObjectIdentity:
+        """Resolve one opaque ID without generating IDs or changing lifecycle state."""
+
+        self.assert_owner_thread()
+        requested = ObjectSessionId.model_validate(object_id)
+        state = self._coordinator.state
+        if (
+            not state.active
+            or state.identity_session_id is None
+            or not state.document_lifecycle_available
+            or not state.object_lifecycle_available
+        ):
+            raise IdentitySessionError("stale_object_id")
+
+        object_entries = tuple(
+            entry
+            for entry in state.object_entries
+            if entry.object_id == requested and entry.generation_marker is state.generation_marker
+        )
+        if len(object_entries) != 1:
+            raise IdentitySessionError("stale_object_id")
+        entry = object_entries[0]
+        object_proxy = entry.object_ref()
+        if object_proxy is None:
+            raise IdentitySessionError("stale_object_id")
+
+        document_entries = tuple(
+            candidate
+            for candidate in state.document_entries
+            if candidate.document_id == entry.document_id
+            and candidate.generation_marker is state.generation_marker
+        )
+        if len(document_entries) != 1:
+            raise IdentitySessionError("stale_object_id")
+        document_entry = document_entries[0]
+        document = document_entry.document_ref()
+        if document is None or document is not active_document:
+            raise IdentitySessionError("stale_object_id")
+        if document_entry.lifecycle_epoch is not entry.document_lifecycle_epoch:
+            raise IdentitySessionError("stale_object_id")
+
+        document_records = tuple(
+            record
+            for record in state.document_lifecycle_records
+            if record.state == LifecycleState.LIVE
+            and record.epoch is entry.document_lifecycle_epoch
+            and record.document_ref() is document
+        )
+        object_records = tuple(
+            record
+            for record in state.object_lifecycle_records
+            if record.state == LifecycleState.LIVE
+            and record.epoch is entry.object_lifecycle_epoch
+            and record.document_epoch is entry.document_lifecycle_epoch
+            and record.object_ref() is object_proxy
+            and record.document_ref() is document
+        )
+        if len(document_records) != 1 or len(object_records) != 1:
+            raise IdentitySessionError("stale_object_id")
+
+        try:
+            object_document = object_proxy.Document
+            current_name = object_proxy.Name
+            lookup = document.getObject
+            members = document.Objects
+        except Exception as exc:
+            raise IdentitySessionError("stale_object_id") from exc
+        if (
+            object_document is not document
+            or type(current_name) is not str
+            or current_name != entry.internal_name_at_assignment
+            or not callable(lookup)
+        ):
+            raise IdentitySessionError("stale_object_id")
+        try:
+            looked_up = lookup(entry.internal_name_at_assignment)
+            membership_count = sum(1 for candidate in members if candidate is object_proxy)
+        except Exception as exc:
+            raise IdentitySessionError("stale_object_id") from exc
+        if looked_up is not object_proxy or membership_count != 1:
+            raise IdentitySessionError("stale_object_id")
+
+        document_record = document_records[0]
+        object_record = object_records[0]
+        return ResolvedObjectIdentity(
+            object_id=requested,
+            document_id=entry.document_id,
+            identity_session_id=state.identity_session_id,
+            internal_name=entry.internal_name_at_assignment,
+            document=document,
+            object_proxy=object_proxy,
+            document_lifecycle=DocumentLifecycleHandle(
+                document_ref=document_record.document_ref,
+                epoch=document_record.epoch,
+                base_state=state,
+            ),
+            object_lifecycle=ObjectLifecycleHandle(
+                object_ref=object_record.object_ref,
+                document_ref=object_record.document_ref,
+                epoch=object_record.epoch,
+                document_epoch=object_record.document_epoch,
+                base_state=state,
+                provisional=False,
+            ),
+            base_state=state,
+        )
 
     def prepare_document_snapshot(
         self,

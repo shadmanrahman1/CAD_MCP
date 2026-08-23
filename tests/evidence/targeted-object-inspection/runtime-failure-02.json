@@ -1,0 +1,14 @@
+{
+  "schema": "cadforge.006g-runtime-failure/0.1",
+  "attempt": 2,
+  "passed": false,
+  "stage": "native_fixture_construction",
+  "failure_code": "runtime_action_failed",
+  "empty_document_fixture_passed": true,
+  "installed_parity_before_run": true,
+  "listener_after": false,
+  "freecad_running_after": false,
+  "temporary_profile_present_after": false,
+  "token_persisted": false,
+  "raw_exception_persisted": false
+}

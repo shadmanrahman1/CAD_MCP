@@ -47,6 +47,16 @@ from opencad_protocol.inspection_errors import (
     InspectionResultEnvelope,
     inspection_error,
 )
+from opencad_protocol.object_inspection import (
+    OBJECT_INSPECT_METHOD,
+    BooleanPropertyValue,
+    ObjectInspectionCapability,
+    ObjectInspectRequest,
+    PropertyOmission,
+    QuantityPropertyValue,
+    TargetedObjectInspection,
+    TypedPropertyEntry,
+)
 from opencad_protocol.object_listing import (
     DOCUMENT_LIST_OBJECTS_METHOD,
     OBJECT_LISTING_ORDERING,
@@ -94,6 +104,14 @@ __all__ = [
     "ObjectSummaryCollection",
     "OBJECT_LISTING_ORDERING",
     "OBJECT_LISTING_RELATIONSHIP_SCOPE",
+    "OBJECT_INSPECT_METHOD",
+    "BooleanPropertyValue",
+    "ObjectInspectRequest",
+    "ObjectInspectionCapability",
+    "PropertyOmission",
+    "QuantityPropertyValue",
+    "TargetedObjectInspection",
+    "TypedPropertyEntry",
     "PageMetadata",
     "ProtocolValidationError",
     "RecomputeStatus",

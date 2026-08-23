@@ -79,9 +79,10 @@ class FakeProvider:
             freecad_version="1.1.1",
             python_version="3.11.14",
             occt_version="7.8.1",
+            capabilities=("health", "document_read", "targeted_object_inspection"),
         )
         self.mcp = McpObservation(
-            distribution_version="0.7.1",
+            distribution_version="0.8.0",
             editable=False,
             entrypoint_valid=True,
             executable_present=True,
@@ -94,7 +95,7 @@ class FakeProvider:
         self.bundle = BundleObservation(
             applicable=True,
             valid=True,
-            version="0.7.1",
+            version="0.8.0",
             source_commit="1" * 40,
         )
 
@@ -233,6 +234,28 @@ def test_editable_install_is_warning_not_mismatch(tmp_path: Path) -> None:
     assert "editable=true" in (alignment.observed or "")
 
 
+def test_old_same_version_bridge_without_targeted_capability_fails_alignment(
+    tmp_path: Path,
+) -> None:
+    provider = FakeProvider(tmp_path)
+    provider.bridge = replace(
+        provider.bridge,
+        capabilities=("health", "document_read"),
+    )
+
+    report = run_doctor(
+        DoctorConfig(repository_root=tmp_path),
+        provider=provider,
+        run_id="doc_0123456789abcdef",
+    )
+
+    assert len(report.checks) == 19
+    alignment = check(report, "versions.alignment")
+    assert alignment.status is CheckStatus.FAILED
+    assert alignment.observed is not None
+    assert "targeted inspection capability" in alignment.observed
+
+
 @pytest.mark.parametrize(
     ("python_version", "mcp_sdk_version"),
     [("3.12.0", "1.28.1"), ("3.11.14", "2.0.0"), (None, "1.28.1")],
@@ -280,7 +303,7 @@ def test_cli_json_stdout_is_clean_and_strict_changes_warning_exit(
     captured = capsys.readouterr()
     payload = json.loads(captured.out)
     assert exit_code == ExitCode.NOT_USABLE
-    assert payload["schema"] == "cadforge.doctor/0.7.1"
+    assert payload["schema"] == "cadforge.doctor/0.8.0"
     assert captured.err == ""
 
 

@@ -1,4 +1,4 @@
-"""Build the deterministic, verifiable CADForge 006F.1 public-alpha bundle."""
+"""Build the deterministic, verifiable CADForge 006G public-alpha bundle."""
 
 from __future__ import annotations
 
@@ -33,11 +33,14 @@ FIXED_DOCS = {
     REPOSITORY
     / "docs"
     / "setup"
-    / "006f1-windows-alpha-install.md": "docs/windows-manual-install.md",
-    REPOSITORY / "docs" / "contracts" / "006f1-doctor-contract.md": "docs/doctor-reference.md",
-    REPOSITORY / "docs" / "setup" / "006f1-troubleshooting.md": "docs/troubleshooting.md",
-    REPOSITORY / "docs" / "releases" / "006f1-alpha-bundle.md": "docs/alpha-bundle.md",
-    REPOSITORY / "docs" / "releases" / "006f1-release-notes.md": "RELEASE_NOTES.md",
+    / "006g-windows-alpha-install.md": "docs/windows-manual-install.md",
+    REPOSITORY
+    / "docs"
+    / "contracts"
+    / "006g-targeted-object-inspection-contract.md": "docs/doctor-reference.md",
+    REPOSITORY / "docs" / "setup" / "006g-troubleshooting.md": "docs/troubleshooting.md",
+    REPOSITORY / "docs" / "releases" / "006g-alpha-bundle.md": "docs/alpha-bundle.md",
+    REPOSITORY / "docs" / "releases" / "006g-release-notes.md": "RELEASE_NOTES.md",
     REPOSITORY / "packaging" / "alpha" / "README.md": "README.md",
     REPOSITORY / "packaging" / "alpha" / "KNOWN_LIMITATIONS.md": "KNOWN_LIMITATIONS.md",
     REPOSITORY / "packaging" / "alpha" / "codex-config.toml": "config/codex-config.toml",
@@ -49,7 +52,7 @@ KNOWN_LIMITATIONS = (
     "Doctor is diagnostic only and has no repair mode.",
     "The alpha has no full installer, updater, or automatic uninstaller.",
     "The bridge is loopback-only and must be started manually in FreeCAD.",
-    "The MCP surface remains the frozen five read-only 006F tools.",
+    "Targeted inspection is limited to an immutable reviewed native property registry.",
     "FreeCAD 1.1.1 is validated; other 1.1.x versions are not release-validated.",
     "Claude Code validation depends on a separately installed functional launcher.",
 )

@@ -6,5 +6,6 @@
 - `cadforge doctor` diagnoses setup state but never repairs, installs, deletes, or moves files.
 - No full installer, updater, or automatic uninstaller exists yet; that work remains in 009A.
 - The bridge is loopback-only and needs an ephemeral credential in the client environment.
-- The MCP surface remains the frozen five read-only 006F tools. 006G and later work is deferred.
+- Targeted inspection is limited to reviewed Boolean and length/angle properties on exact native
+  Box, Cylinder, and Pad TypeIds; Body, Sketch, and Group are metadata-only.
 - Claude Code requires a separately installed functional launcher and is not bundled.

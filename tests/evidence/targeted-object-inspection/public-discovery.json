@@ -1,0 +1,22 @@
+{
+  "availability": {
+    "cadforge_active_document": true,
+    "cadforge_capabilities": true,
+    "cadforge_dependencies": true,
+    "cadforge_health": true,
+    "cadforge_inspect_object": true,
+    "cadforge_list_objects": true
+  },
+  "passed": true,
+  "schema": "cadforge.006g-public-discovery/0.1",
+  "targeted_capability": true,
+  "targeted_inspection_compatible": true,
+  "tools": [
+    "cadforge_active_document",
+    "cadforge_capabilities",
+    "cadforge_dependencies",
+    "cadforge_health",
+    "cadforge_inspect_object",
+    "cadforge_list_objects"
+  ]
+}

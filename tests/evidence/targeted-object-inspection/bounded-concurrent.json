@@ -1,0 +1,98 @@
+{
+  "count": 12,
+  "deadline_seconds": 2.0,
+  "latency_ms": {
+    "max": 508.226,
+    "median": 18.953,
+    "min": 6.633
+  },
+  "observations": [
+    {
+      "latency_ms": 6.633,
+      "object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "requested_request_id": "concurrent-00",
+      "response_request_id": "concurrent-00",
+      "snapshot_id": "snap_1ewe23sBcIfy8NjrdZaRHw"
+    },
+    {
+      "latency_ms": 10.021,
+      "object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "requested_request_id": "concurrent-01",
+      "response_request_id": "concurrent-01",
+      "snapshot_id": "snap_vP3OhNe3B1b4h_mWjRxNqQ"
+    },
+    {
+      "latency_ms": 11.476,
+      "object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "requested_request_id": "concurrent-02",
+      "response_request_id": "concurrent-02",
+      "snapshot_id": "snap_cqp84ged007ds4WyjNn_HQ"
+    },
+    {
+      "latency_ms": 16.666,
+      "object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "requested_request_id": "concurrent-03",
+      "response_request_id": "concurrent-03",
+      "snapshot_id": "snap_CZ5kdIrfsryhDGF47xHCGg"
+    },
+    {
+      "latency_ms": 15.673,
+      "object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "requested_request_id": "concurrent-04",
+      "response_request_id": "concurrent-04",
+      "snapshot_id": "snap_2C2nXWjXrMLa_6_lSfxywg"
+    },
+    {
+      "latency_ms": 20.737,
+      "object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "requested_request_id": "concurrent-05",
+      "response_request_id": "concurrent-05",
+      "snapshot_id": "snap_SMUo7rgTX_X18AjOs0v3Ew"
+    },
+    {
+      "latency_ms": 17.169,
+      "object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "requested_request_id": "concurrent-06",
+      "response_request_id": "concurrent-06",
+      "snapshot_id": "snap_LcKAt72mWUxKOzMzJ2S0RA"
+    },
+    {
+      "latency_ms": 22.458,
+      "object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "requested_request_id": "concurrent-07",
+      "response_request_id": "concurrent-07",
+      "snapshot_id": "snap_tCk0M_NFt0OqGIdqsRjJuA"
+    },
+    {
+      "latency_ms": 24.669,
+      "object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "requested_request_id": "concurrent-08",
+      "response_request_id": "concurrent-08",
+      "snapshot_id": "snap_lFAxwIOcJJzjr77vL9Zd_g"
+    },
+    {
+      "latency_ms": 27.303,
+      "object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "requested_request_id": "concurrent-09",
+      "response_request_id": "concurrent-09",
+      "snapshot_id": "snap_r2XbT5DV-mSDfGgBUfgH0g"
+    },
+    {
+      "latency_ms": 506.754,
+      "object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "requested_request_id": "concurrent-10",
+      "response_request_id": "concurrent-10",
+      "snapshot_id": "snap_JWvkklJwIQSJwYnGIoDjrw"
+    },
+    {
+      "latency_ms": 508.226,
+      "object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "requested_request_id": "concurrent-11",
+      "response_request_id": "concurrent-11",
+      "snapshot_id": "snap_9-yh3_NQLQH8f4gU8eHJCQ"
+    }
+  ],
+  "passed": true,
+  "requested_object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+  "schema": "cadforge.006g-bounded-concurrent/0.1"
+}

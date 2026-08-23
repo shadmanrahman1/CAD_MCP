@@ -1,0 +1,19 @@
+{
+  "schema": "cadforge.006g-runtime-failure/0.1",
+  "attempt": 11,
+  "passed": false,
+  "stage": "strict_evidence_validation",
+  "failure_code": "json_object_key_order_misclassified",
+  "runtime_capture_completed": true,
+  "all_required_artifacts_present": true,
+  "all_manifest_artifacts_passed": true,
+  "cleanup_passed": true,
+  "installed_parity": true,
+  "semantic_capability_equal": true,
+  "validator_order_sensitive_capability_compare": true,
+  "listener_after": false,
+  "freecad_running_after": false,
+  "temporary_profile_present_after": false,
+  "token_persisted": false,
+  "raw_exception_persisted": false
+}

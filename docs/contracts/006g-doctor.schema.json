@@ -1,0 +1,222 @@
+{
+  "$defs": {
+    "CheckResult": {
+      "additionalProperties": false,
+      "properties": {
+        "check_id": {
+          "enum": [
+            "system.platform",
+            "freecad.discovery",
+            "freecad.version",
+            "freecad.runtime",
+            "addon.discovery",
+            "addon.version",
+            "addon.integrity",
+            "addon.duplicates",
+            "bridge.endpoint",
+            "bridge.port",
+            "bridge.authentication",
+            "bridge.protocol",
+            "bridge.version",
+            "mcp.package",
+            "mcp.entrypoint",
+            "mcp.startup",
+            "mcp.discovery",
+            "versions.alignment",
+            "bundle.integrity"
+          ],
+          "title": "Check Id",
+          "type": "string"
+        },
+        "component": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Component",
+          "type": "string"
+        },
+        "duration_ms": {
+          "maximum": 600000,
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "evidence": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected"
+        },
+        "observed": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed"
+        },
+        "remediation": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remediation"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "status": {
+          "$ref": "#/$defs/CheckStatus"
+        },
+        "summary": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "user_action_required": {
+          "title": "User Action Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "check_id",
+        "component",
+        "status",
+        "severity",
+        "summary",
+        "duration_ms",
+        "retryable",
+        "user_action_required"
+      ],
+      "title": "CheckResult",
+      "type": "object"
+    },
+    "CheckStatus": {
+      "enum": [
+        "healthy",
+        "warning",
+        "failed",
+        "blocked",
+        "not_applicable"
+      ],
+      "title": "CheckStatus",
+      "type": "string"
+    },
+    "OverallStatus": {
+      "enum": [
+        "healthy",
+        "warning",
+        "failed",
+        "blocked"
+      ],
+      "title": "OverallStatus",
+      "type": "string"
+    },
+    "Severity": {
+      "enum": [
+        "info",
+        "warning",
+        "error",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/CheckResult"
+      },
+      "maxItems": 19,
+      "minItems": 1,
+      "title": "Checks",
+      "type": "array"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "milestone": {
+      "const": "006G",
+      "default": "006G",
+      "title": "Milestone",
+      "type": "string"
+    },
+    "mode": {
+      "const": "read_only",
+      "default": "read_only",
+      "title": "Mode",
+      "type": "string"
+    },
+    "overall": {
+      "$ref": "#/$defs/OverallStatus"
+    },
+    "product": {
+      "const": "CADForge",
+      "default": "CADForge",
+      "title": "Product",
+      "type": "string"
+    },
+    "product_version": {
+      "default": "0.8.0",
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Product Version",
+      "type": "string"
+    },
+    "run_id": {
+      "maxLength": 36,
+      "pattern": "^doc_[0-9a-f]{16,32}$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema": {
+      "const": "cadforge.doctor/0.8.0",
+      "default": "cadforge.doctor/0.8.0",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "generated_at",
+    "overall",
+    "checks"
+  ],
+  "title": "DoctorReport",
+  "type": "object"
+}

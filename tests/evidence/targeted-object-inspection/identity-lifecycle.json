@@ -1,0 +1,83 @@
+{
+  "delete_recreate_observation": {
+    "delete_action": {
+      "action": "delete",
+      "deleted": true,
+      "passed": true,
+      "sequence": 5
+    },
+    "old_id_inspection": {
+      "error": {
+        "code": "STALE_OBJECT_ID",
+        "message_code": "stale_object_id",
+        "retryable": false,
+        "schema_version": "inspection-error/0.1"
+      },
+      "requested_object_id": "obj_hbfsq9hDEhKM9jIm6ruVHw",
+      "requested_request_id": "runtime-stale",
+      "response_request_id": "runtime-stale",
+      "value_present": false
+    },
+    "original_object_id": "obj_hbfsq9hDEhKM9jIm6ruVHw",
+    "post_delete_internal_names": [
+      "Body",
+      "Box",
+      "Group",
+      "Origin",
+      "Origin001",
+      "Pad",
+      "Sketch",
+      "Unsupported",
+      "XY_Plane",
+      "XZ_Plane",
+      "X_Axis",
+      "YZ_Plane",
+      "Y_Axis",
+      "Z_Axis"
+    ],
+    "recreate_action": {
+      "action": "recreate",
+      "passed": true,
+      "sequence": 6,
+      "type_id": "Part::Cylinder"
+    },
+    "recreated_internal_name": "Cylinder",
+    "recreated_object_id": "obj_QHjDrPCAcIzcsLWbMhBT6g",
+    "recreated_type_id": "Part::Cylinder"
+  },
+  "delete_recreate_rotated_id": true,
+  "deleted_absent_before_recreate": true,
+  "label_observation": {
+    "internal_name": "Box",
+    "listed_object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+    "original_object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ"
+  },
+  "label_preserved_id": true,
+  "old_id_stale": true,
+  "passed": true,
+  "pre_restart_id_stale": true,
+  "restart_observation": {
+    "action": {
+      "action": "restart",
+      "passed": true,
+      "sequence": 7
+    },
+    "old_id_inspection": {
+      "error": {
+        "code": "STALE_OBJECT_ID",
+        "message_code": "stale_object_id",
+        "retryable": false,
+        "schema_version": "inspection-error/0.1"
+      },
+      "requested_object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "requested_request_id": "runtime-restart-stale",
+      "response_request_id": "runtime-restart-stale",
+      "value_present": false
+    },
+    "post_restart_session_id": "ids_5JxYdw-g4TjFbhk7NSXQXg",
+    "pre_restart_object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+    "pre_restart_session_id": "ids_k3RPF3_12LZNFVxyot-oPw"
+  },
+  "restart_rotated_session": true,
+  "schema": "cadforge.006g-identity-lifecycle/0.1"
+}

@@ -10,10 +10,10 @@ from opencad_mcp.setup.models import DoctorReport
 def test_tracked_schemas_match_strict_runtime_models() -> None:
     repository = Path(__file__).resolve().parents[1]
     expected = {
-        repository / "docs" / "contracts" / "006f1-doctor.schema.json": (
+        repository / "docs" / "contracts" / "006g-doctor.schema.json": (
             DoctorReport.model_json_schema(by_alias=True)
         ),
-        repository / "docs" / "contracts" / "006f1-alpha-bundle.schema.json": (
+        repository / "docs" / "contracts" / "006g-alpha-bundle.schema.json": (
             AlphaBundleManifest.model_json_schema(by_alias=True)
         ),
     }

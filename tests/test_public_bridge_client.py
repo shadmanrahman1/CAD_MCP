@@ -6,7 +6,10 @@ import time
 import pytest
 from opencad_freecad_adapter import BridgeCallError, BridgeClient, BridgeSettings
 from opencad_freecad_adapter.bridge_client import _reject_duplicate_keys
+from opencad_protocol.envelope import RequestEnvelope
 from opencad_protocol.errors import BridgeErrorCode
+from opencad_protocol.identity import ObjectSessionId
+from opencad_protocol.object_inspection import OBJECT_INSPECT_METHOD
 from opencad_protocol.security import MAX_PAYLOAD_BYTES
 from opencad_protocol.validation import ProtocolValidationError
 from opencad_protocol.version import PROTOCOL_VERSION
@@ -81,6 +84,69 @@ def test_typed_inspection_rejects_unknown_nested_response_fields(monkeypatch) ->
 
     with pytest.raises(ProtocolValidationError, match="inspection response is invalid"):
         client.get_active_document(request_id="req_malformed")
+
+
+def test_object_inspection_uses_exact_method_params_and_typed_result(monkeypatch) -> None:
+    client = _client()
+    object_id = ObjectSessionId("obj_0000000000000000000001")
+    captured: list[RequestEnvelope] = []
+    response = {
+        "protocol_version": PROTOCOL_VERSION,
+        "request_id": "req_object",
+        "ok": True,
+        "result": {
+            "schema_version": "targeted-object-inspection/0.1",
+            "document_id": "doc_0000000000000000000001",
+            "object_id": str(object_id),
+            "snapshot_id": "snap_0000000000000000000001",
+            "identity_session_id": "ids_0000000000000000000001",
+            "internal_name": "Box",
+            "label": "Box",
+            "type_id": "Part::Box",
+            "capability": {
+                "classification": "curated_properties",
+                "cost": "low",
+                "supported_groups": ["dimensions"],
+                "property_count": 1,
+                "write_enabled": False,
+            },
+            "properties": [
+                {
+                    "property_id": "length",
+                    "label": "Length",
+                    "group": "dimensions",
+                    "value": {
+                        "kind": "quantity",
+                        "number": 10.0,
+                        "unit": "mm",
+                        "display": "10 mm",
+                    },
+                    "source": "freecad_property",
+                    "confidence": "reported",
+                    "editable": False,
+                }
+            ],
+            "omissions": [],
+            "complete": True,
+            "truncated": False,
+            "ordering": "property_id_ascending",
+            "inspection_scope": "curated_type_registry",
+        },
+        "error": None,
+    }
+
+    def send(envelope: RequestEnvelope):
+        captured.append(envelope)
+        return response
+
+    monkeypatch.setattr(client, "_send_mapping", send)
+    outcome = client.inspect_object(object_id=object_id, request_id="req_object")
+
+    assert outcome.value is not None
+    assert outcome.value.object_id == object_id
+    envelope = captured[0]
+    assert envelope.method == OBJECT_INSPECT_METHOD
+    assert envelope.params == {"object_id": str(object_id)}
 
 
 def test_duplicate_json_fields_are_rejected_before_schema_validation() -> None:

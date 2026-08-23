@@ -1,0 +1,27 @@
+{
+  "bridge_probe": {
+    "adjacent_error_code": "PAYLOAD_TOO_LARGE",
+    "adjacent_input_bytes": 65537,
+    "adjacent_input_sha256": "e30ed6c4605f519bb4bf88ddb83926ed3ebbfbf234a7c25981324880e69aae38",
+    "adjacent_output_bytes": 197,
+    "exact_input_bytes": 65536,
+    "exact_input_sha256": "20469e572b87b287f06bf623e151664b78a2679542d02b85fe855fbcec5fb684",
+    "exact_output_bytes": 65536,
+    "exact_output_sha256": "20469e572b87b287f06bf623e151664b78a2679542d02b85fe855fbcec5fb684",
+    "filler_bytes": 65438
+  },
+  "ceiling": 65536,
+  "passed": true,
+  "public_probe": {
+    "adjacent_bytes": 65537,
+    "adjacent_sha256": "49d35c053dea8920b3d45ecafe6efbecb91c50ff98a5dcea478b27bbdda5ca2a",
+    "adjacent_within_limit": false,
+    "exact_bytes": 65536,
+    "exact_sha256": "ebda6d9bb4b0f4e4a8901828dfd5933ab1a875501b1f73b419458841f70ad22f",
+    "exact_within_limit": true,
+    "filler_bytes": 65522
+  },
+  "schema": "cadforge.006g-byte-boundary/0.1",
+  "targeted_bridge_observed_max": 1207,
+  "targeted_public_observed_max": 1384
+}

@@ -1,0 +1,9 @@
+{
+  "alignment": "warning",
+  "check_count": 19,
+  "development_provenance": true,
+  "passed": true,
+  "schema": "cadforge.006g-doctor/0.1",
+  "schema_version": "cadforge.doctor/0.8.0",
+  "targeted_capability": true
+}

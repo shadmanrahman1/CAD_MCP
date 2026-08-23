@@ -87,6 +87,8 @@ ADDON_REQUIRED_FILES = (
     "object_listing_adapter.py",
     "readonly_adapter.py",
     "response_encoding.py",
+    "targeted_object_adapter.py",
+    "typed_property_registry.py",
     "version.py",
     "opencad_protocol/version.py",
     "opencad_protocol/__init__.py",
@@ -102,6 +104,7 @@ ADDON_REQUIRED_FILES = (
     "opencad_protocol/inspection_errors.py",
     "opencad_protocol/limits.py",
     "opencad_protocol/object_listing.py",
+    "opencad_protocol/object_inspection.py",
     "opencad_protocol/security.py",
     "opencad_protocol/validation.py",
 )
@@ -170,6 +173,7 @@ class BridgeObservation:
     freecad_version: str | None = None
     python_version: str | None = None
     occt_version: str | None = None
+    capabilities: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -419,6 +423,7 @@ def _bridge_observation(config: DoctorConfig) -> BridgeObservation:
             freecad_version=status.freecad_version,
             python_version=status.python_version,
             occt_version=status.occt_version,
+            capabilities=status.capabilities,
         )
     error_code = status.error.code.value
     if credential_unavailable and status.error.code is BridgeErrorCode.AUTHENTICATION_FAILED:
@@ -1436,7 +1441,7 @@ def run_doctor(
             "CADForge MCP server",
             CheckStatus.HEALTHY if discovery_ok else CheckStatus.FAILED,
             Severity.INFO if discovery_ok else Severity.ERROR,
-            "The exact frozen five-tool MCP surface was discovered."
+            "The exact six-tool MCP surface was discovered."
             if discovery_ok
             else "MCP tool discovery differs from the frozen public surface.",
             observed=",".join(mcp_state.tools) or "none",
@@ -1461,6 +1466,8 @@ def run_doctor(
         alignment_failures.append("add-on protocol")
     if bridge.connected and bridge.bridge_version != SUPPORTED_BRIDGE_VERSION:
         alignment_failures.append("running bridge")
+    if bridge.connected and (bridge.capabilities.count("targeted_object_inspection") != 1):
+        alignment_failures.append("targeted inspection capability")
     if bundle.applicable and (not bundle.valid or bundle.version != __version__):
         alignment_failures.append("bundle")
     repository_commit = _repository_commit(config.repository_root)
@@ -1498,6 +1505,8 @@ def run_doctor(
             observed=(
                 f"product={__version__}; bridge={addon.bridge_version or 'unknown'}; "
                 f"protocol={addon.protocol_version or 'unknown'}; "
+                f"targeted_capability="
+                f"{str(bridge.capabilities.count('targeted_object_inspection') == 1).lower()}; "
                 f"editable={str(mcp_state.editable).lower()}; "
                 f"bundle_commit_match="
                 f"{str(bundle_commit_matches).lower()}; "
@@ -1506,7 +1515,7 @@ def run_doctor(
             ),
             expected=(
                 f"product {__version__}; bridge {SUPPORTED_BRIDGE_VERSION}; "
-                f"protocol {PROTOCOL_VERSION}"
+                f"protocol {PROTOCOL_VERSION}; targeted_object_inspection"
             ),
             remediation=None
             if alignment_status is CheckStatus.HEALTHY

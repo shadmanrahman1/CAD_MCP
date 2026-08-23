@@ -1,0 +1,301 @@
+{
+  "empty_document": true,
+  "no_active_document": "NO_ACTIVE_DOCUMENT",
+  "objects": {
+    "Body": {
+      "capability": {
+        "classification": "metadata_only",
+        "cost": "low",
+        "property_count": 0,
+        "supported_groups": [],
+        "write_enabled": false
+      },
+      "complete": true,
+      "document_id": "doc_KmZxOWX28aEhLcQo7-XLxA",
+      "identity_session_id": "ids_k3RPF3_12LZNFVxyot-oPw",
+      "inspection_scope": "curated_type_registry",
+      "internal_name": "Body",
+      "label": "Fixture Body",
+      "object_id": "obj_2gyepf8PJDCcpcLJJ3HFhg",
+      "omissions": [],
+      "ordering": "property_id_ascending",
+      "properties": [],
+      "schema_version": "targeted-object-inspection/0.1",
+      "snapshot_id": "snap_Zlyz6Ni4bC0kAH6HfKQAHg",
+      "truncated": false,
+      "type_id": "PartDesign::Body"
+    },
+    "Box": {
+      "capability": {
+        "classification": "curated_properties",
+        "cost": "low",
+        "property_count": 3,
+        "supported_groups": [
+          "dimensions"
+        ],
+        "write_enabled": false
+      },
+      "complete": true,
+      "document_id": "doc_KmZxOWX28aEhLcQo7-XLxA",
+      "identity_session_id": "ids_k3RPF3_12LZNFVxyot-oPw",
+      "inspection_scope": "curated_type_registry",
+      "internal_name": "Box",
+      "label": "Fixture Box",
+      "object_id": "obj_4lDDfzANVG5K3h3oEbDlTQ",
+      "omissions": [],
+      "ordering": "property_id_ascending",
+      "properties": [
+        {
+          "confidence": "reported",
+          "editable": false,
+          "group": "dimensions",
+          "label": "Height",
+          "property_id": "height",
+          "source": "freecad_property",
+          "value": {
+            "display": "30 mm",
+            "kind": "quantity",
+            "number": 30.0,
+            "unit": "mm"
+          }
+        },
+        {
+          "confidence": "reported",
+          "editable": false,
+          "group": "dimensions",
+          "label": "Length",
+          "property_id": "length",
+          "source": "freecad_property",
+          "value": {
+            "display": "10 mm",
+            "kind": "quantity",
+            "number": 10.0,
+            "unit": "mm"
+          }
+        },
+        {
+          "confidence": "reported",
+          "editable": false,
+          "group": "dimensions",
+          "label": "Width",
+          "property_id": "width",
+          "source": "freecad_property",
+          "value": {
+            "display": "20 mm",
+            "kind": "quantity",
+            "number": 20.0,
+            "unit": "mm"
+          }
+        }
+      ],
+      "schema_version": "targeted-object-inspection/0.1",
+      "snapshot_id": "snap_LVNKeBw_Lvnqw-vMWAmk-A",
+      "truncated": false,
+      "type_id": "Part::Box"
+    },
+    "Cylinder": {
+      "capability": {
+        "classification": "curated_properties",
+        "cost": "low",
+        "property_count": 3,
+        "supported_groups": [
+          "dimensions"
+        ],
+        "write_enabled": false
+      },
+      "complete": true,
+      "document_id": "doc_KmZxOWX28aEhLcQo7-XLxA",
+      "identity_session_id": "ids_k3RPF3_12LZNFVxyot-oPw",
+      "inspection_scope": "curated_type_registry",
+      "internal_name": "Cylinder",
+      "label": "Fixture Cylinder",
+      "object_id": "obj_hbfsq9hDEhKM9jIm6ruVHw",
+      "omissions": [],
+      "ordering": "property_id_ascending",
+      "properties": [
+        {
+          "confidence": "reported",
+          "editable": false,
+          "group": "dimensions",
+          "label": "Angle",
+          "property_id": "angle",
+          "source": "freecad_property",
+          "value": {
+            "display": "270 deg",
+            "kind": "quantity",
+            "number": 270.0,
+            "unit": "deg"
+          }
+        },
+        {
+          "confidence": "reported",
+          "editable": false,
+          "group": "dimensions",
+          "label": "Height",
+          "property_id": "height",
+          "source": "freecad_property",
+          "value": {
+            "display": "25 mm",
+            "kind": "quantity",
+            "number": 25.0,
+            "unit": "mm"
+          }
+        },
+        {
+          "confidence": "reported",
+          "editable": false,
+          "group": "dimensions",
+          "label": "Radius",
+          "property_id": "radius",
+          "source": "freecad_property",
+          "value": {
+            "display": "5 mm",
+            "kind": "quantity",
+            "number": 5.0,
+            "unit": "mm"
+          }
+        }
+      ],
+      "schema_version": "targeted-object-inspection/0.1",
+      "snapshot_id": "snap_YzZ0c_oPDYmHMcBBj-6INg",
+      "truncated": false,
+      "type_id": "Part::Cylinder"
+    },
+    "Group": {
+      "capability": {
+        "classification": "metadata_only",
+        "cost": "low",
+        "property_count": 0,
+        "supported_groups": [],
+        "write_enabled": false
+      },
+      "complete": true,
+      "document_id": "doc_KmZxOWX28aEhLcQo7-XLxA",
+      "identity_session_id": "ids_k3RPF3_12LZNFVxyot-oPw",
+      "inspection_scope": "curated_type_registry",
+      "internal_name": "Group",
+      "label": "Fixture Group",
+      "object_id": "obj_6HvHQm84KKPWEZq0k3w3mg",
+      "omissions": [],
+      "ordering": "property_id_ascending",
+      "properties": [],
+      "schema_version": "targeted-object-inspection/0.1",
+      "snapshot_id": "snap_k9jGQj7y4MZFDf-08Mqc-A",
+      "truncated": false,
+      "type_id": "App::DocumentObjectGroup"
+    },
+    "Pad": {
+      "capability": {
+        "classification": "curated_properties",
+        "cost": "low",
+        "property_count": 3,
+        "supported_groups": [
+          "dimensions",
+          "state"
+        ],
+        "write_enabled": false
+      },
+      "complete": true,
+      "document_id": "doc_KmZxOWX28aEhLcQo7-XLxA",
+      "identity_session_id": "ids_k3RPF3_12LZNFVxyot-oPw",
+      "inspection_scope": "curated_type_registry",
+      "internal_name": "Pad",
+      "label": "Pad",
+      "object_id": "obj_Dx22eVUK6a9Us_vUVV5djg",
+      "omissions": [],
+      "ordering": "property_id_ascending",
+      "properties": [
+        {
+          "confidence": "reported",
+          "editable": false,
+          "group": "dimensions",
+          "label": "Length",
+          "property_id": "length",
+          "source": "freecad_property",
+          "value": {
+            "display": "12 mm",
+            "kind": "quantity",
+            "number": 12.0,
+            "unit": "mm"
+          }
+        },
+        {
+          "confidence": "reported",
+          "editable": false,
+          "group": "state",
+          "label": "Midplane",
+          "property_id": "midplane",
+          "source": "freecad_property",
+          "value": {
+            "kind": "boolean",
+            "value": true
+          }
+        },
+        {
+          "confidence": "reported",
+          "editable": false,
+          "group": "state",
+          "label": "Reversed",
+          "property_id": "reversed",
+          "source": "freecad_property",
+          "value": {
+            "kind": "boolean",
+            "value": false
+          }
+        }
+      ],
+      "schema_version": "targeted-object-inspection/0.1",
+      "snapshot_id": "snap_ndh9E1EPPP87GVsWfS7qSg",
+      "truncated": false,
+      "type_id": "PartDesign::Pad"
+    },
+    "Sketch": {
+      "capability": {
+        "classification": "metadata_only",
+        "cost": "low",
+        "property_count": 0,
+        "supported_groups": [],
+        "write_enabled": false
+      },
+      "complete": true,
+      "document_id": "doc_KmZxOWX28aEhLcQo7-XLxA",
+      "identity_session_id": "ids_k3RPF3_12LZNFVxyot-oPw",
+      "inspection_scope": "curated_type_registry",
+      "internal_name": "Sketch",
+      "label": "Sketch",
+      "object_id": "obj_XEn_FCpaKbm5cK5uhc00Qw",
+      "omissions": [],
+      "ordering": "property_id_ascending",
+      "properties": [],
+      "schema_version": "targeted-object-inspection/0.1",
+      "snapshot_id": "snap_OCH77zYiv5Y4cyzke9hk9w",
+      "truncated": false,
+      "type_id": "Sketcher::SketchObject"
+    }
+  },
+  "passed": true,
+  "property_kinds": [
+    "boolean",
+    "quantity"
+  ],
+  "schema": "cadforge.006g-native-fixtures/0.1",
+  "targeted_limit": 16,
+  "type_ids": [
+    "App::DocumentObjectGroup",
+    "Part::Box",
+    "Part::Cylinder",
+    "Part::Feature",
+    "PartDesign::Body",
+    "PartDesign::Pad",
+    "Sketcher::SketchObject"
+  ],
+  "units": [
+    "deg",
+    "mm"
+  ],
+  "unsupported_internal": {
+    "code": "FREECAD_INSPECTION_FAILED",
+    "message_code": "unsupported_object_type"
+  },
+  "unsupported_type_code": "OPERATION_UNAVAILABLE"
+}

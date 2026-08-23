@@ -2,7 +2,7 @@
 
 OpenCAD Forge (CADForge) is a FreeCAD-first, MCP-native foundation for verified agentic CAD workflows.
 
-Version 0.7.1 exposes a bounded, local, read-only MCP inspection surface plus a read-only setup
+Version 0.8.0 exposes a bounded, local, read-only MCP inspection surface plus a read-only setup
 doctor and verifiable public-alpha packaging. FreeCAD document
 state remains authoritative; the public server does not expose mutation, arbitrary Python,
 arbitrary property access, import, or export.
@@ -49,8 +49,8 @@ uv run cadforge doctor --format json
 ```
 
 Doctor has no repair mode, performs no install/update/uninstall, and emits no telemetry. See the
-[doctor contract](docs/contracts/006f1-doctor-contract.md) and
-[Windows alpha guide](docs/setup/006f1-windows-alpha-install.md).
+[006G contract](docs/contracts/006g-targeted-object-inspection-contract.md) and
+[Windows alpha guide](docs/setup/006g-windows-alpha-install.md).
 
 The legacy foundation environment snapshot remains available as:
 
@@ -81,16 +81,18 @@ Current tools:
 - `cadforge_active_document`
 - `cadforge_list_objects`
 - `cadforge_dependencies`
+- `cadforge_inspect_object`
 
-See [the 006F public contract](docs/contracts/006f-public-contract.md) and
+See [the 006G targeted-inspection contract](docs/contracts/006g-targeted-object-inspection-contract.md) and
 [client configuration examples](docs/setup/006f-mcp-clients.md). Legacy internal helpers and
 bridge operations are not registered as public MCP tools.
 
 ## FreeCAD Bridge Handshake
 
 The authenticated bridge remains a loopback-only internal transport. The public MCP server can
-invoke only handshake, dispatcher probe, active-document summary, bounded object listing, and
-bounded direct dependency inspection. It exposes no generic bridge command.
+invoke only handshake, dispatcher probe, active-document summary, bounded object listing,
+bounded direct dependency inspection, and curated targeted object inspection. It exposes no
+generic bridge command.
 
 Bridge environment variables:
 
@@ -114,7 +116,7 @@ Build the staged FreeCAD add-on before installing it:
 
 - No arbitrary Python execution.
 - No FreeCAD document mutation.
-- No arbitrary property inspection.
+- No caller-selected or arbitrary property inspection.
 - No file export/import tools.
 - No semantic hierarchy or mutation precondition handles.
 - No engineering or manufacturing claims.

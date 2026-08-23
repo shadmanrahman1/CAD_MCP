@@ -9,13 +9,14 @@ import json
 from collections.abc import Callable
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal, TypeVar, cast
 
 from opencad_freecad_adapter import BridgeCallError, BridgeClient, get_bridge_settings
 from opencad_freecad_adapter.exceptions import BridgeConfigurationError
 from opencad_freecad_adapter.settings import DEFAULT_BRIDGE_TIMEOUT_SECONDS
 from opencad_protocol.errors import BridgeErrorCode
 from opencad_protocol.handshake import ConnectedConnectionStatus, DisconnectedConnectionStatus
+from opencad_protocol.identity import ObjectSessionId
 from opencad_protocol.inspection_errors import InspectionErrorCode, InspectionErrorDetails
 from opencad_protocol.validation import ProtocolValidationError
 from pydantic import ValidationError
@@ -41,6 +42,9 @@ from opencad_mcp.public_contract import (
     HealthLayer,
     HealthToolResult,
     HealthVersions,
+    InspectObjectData,
+    InspectObjectInput,
+    InspectObjectToolResult,
     ListObjectsInput,
     ListObjectsToolResult,
     ObjectListData,
@@ -49,9 +53,13 @@ from opencad_mcp.public_contract import (
     PublicError,
     PublicErrorCode,
     PublicErrorDetail,
+    PublicErrorV08,
     PublicLimits,
+    PublicObjectInspectionCapability,
     PublicObjectSummary,
+    PublicPropertyOmission,
     PublicToolAvailability,
+    PublicTypedPropertyEntry,
     RecomputeData,
 )
 
@@ -62,6 +70,7 @@ PublicResultT = TypeVar(
     ActiveDocumentToolResult,
     ListObjectsToolResult,
     DependenciesToolResult,
+    InspectObjectToolResult,
 )
 
 _UNSUPPORTED = (
@@ -153,6 +162,7 @@ class ReadOnlyPublicService:
 
         compatible_runtime = status.freecad_version == SUPPORTED_FREECAD_VERSION
         compatible_bridge = status.bridge_version == SUPPORTED_BRIDGE_VERSION
+        targeted_compatible = "targeted_object_inspection" in status.capabilities
         versions = HealthVersions(
             product=__version__,
             mcp_sdk=_installed_version("mcp"),
@@ -220,12 +230,22 @@ class ReadOnlyPublicService:
                 ),
                 HealthLayer(
                     name="package_bridge_alignment",
-                    status="healthy" if compatible_bridge else "incompatible",
+                    status=(
+                        "incompatible"
+                        if not compatible_bridge
+                        else "healthy"
+                        if targeted_compatible
+                        else "degraded"
+                    ),
                     required=True,
                     remediation=(
                         None
-                        if compatible_bridge
-                        else f"Use CADForge bridge {SUPPORTED_BRIDGE_VERSION}."
+                        if compatible_bridge and targeted_compatible
+                        else (
+                            f"Use CADForge bridge {SUPPORTED_BRIDGE_VERSION}."
+                            if not compatible_bridge
+                            else "Restart FreeCAD with the CADForge 0.8 add-on."
+                        )
                     ),
                 ),
             )
@@ -258,14 +278,27 @@ class ReadOnlyPublicService:
             and status.bridge_version == SUPPORTED_BRIDGE_VERSION
             and "document_read" in status.capabilities
         )
+        targeted_compatible = (
+            compatible
+            and isinstance(status, ConnectedConnectionStatus)
+            and "targeted_object_inspection" in status.capabilities
+        )
         availability = tuple(
             PublicToolAvailability(
                 name=name,
-                available=(name in {"cadforge_health", "cadforge_capabilities"} or compatible),
+                available=(
+                    name in {"cadforge_health", "cadforge_capabilities"}
+                    or (compatible and (name != "cadforge_inspect_object" or targeted_compatible))
+                ),
             )
             for name in PUBLIC_TOOL_NAMES
         )
-        warnings = () if compatible else ("Document tools require the compatible local bridge.",)
+        if not compatible:
+            warnings = ("Document tools require the compatible local bridge.",)
+        elif not targeted_compatible:
+            warnings = ("Targeted inspection requires the matching bridge capability.",)
+        else:
+            warnings = ()
         return CapabilitiesToolResult(
             request_id=request_id,
             generated_at=self._now(),
@@ -273,6 +306,7 @@ class ReadOnlyPublicService:
             data=CapabilitiesData(
                 product_version=__version__,
                 bridge_compatible=compatible,
+                targeted_inspection_compatible=targeted_compatible,
                 tools=availability,
                 limits=PublicLimits(),
                 unsupported=_UNSUPPORTED,
@@ -550,10 +584,85 @@ class ReadOnlyPublicService:
             truncated=truncated,
         )
 
+    def inspect_object(
+        self,
+        request_id: str,
+        inputs: InspectObjectInput,
+    ) -> InspectObjectToolResult:
+        failure = self._document_preflight(
+            request_id,
+            InspectObjectToolResult,
+            required_capability="targeted_object_inspection",
+        )
+        if failure is not None:
+            return failure
+        client = self._client
+        if client is None:
+            return _error_result(
+                InspectObjectToolResult,
+                request_id,
+                self._now(),
+                PublicErrorCode.INTERNAL_INVARIANT_FAILURE,
+            )
+        try:
+            object_id = ObjectSessionId.model_validate(inputs.object_ref)
+            outcome = client.inspect_object(object_id=object_id, request_id=request_id)
+        except Exception as exc:
+            return self._exception_result(InspectObjectToolResult, request_id, exc)
+        if outcome.error is not None:
+            return self._inspection_error_result(
+                InspectObjectToolResult,
+                request_id,
+                outcome.error,
+            )
+        inspection = outcome.value
+        if inspection is None:
+            return _error_result(
+                InspectObjectToolResult,
+                request_id,
+                self._now(),
+                PublicErrorCode.INTERNAL_INVARIANT_FAILURE,
+            )
+        return InspectObjectToolResult(
+            request_id=request_id,
+            generated_at=self._now(),
+            ok=True,
+            data=InspectObjectData(
+                document_ref=str(inspection.document_id),
+                object_ref=str(inspection.object_id),
+                snapshot_ref=str(inspection.snapshot_id),
+                identity_session_ref=str(inspection.identity_session_id),
+                internal_name=inspection.internal_name,
+                label=inspection.label,
+                type_id=inspection.type_id,
+                capability=PublicObjectInspectionCapability(
+                    classification=inspection.capability.classification,
+                    cost=inspection.capability.cost,
+                    supported_groups=inspection.capability.supported_groups,
+                    property_count=inspection.capability.property_count,
+                    write_enabled=inspection.capability.write_enabled,
+                ),
+                properties=tuple(
+                    PublicTypedPropertyEntry.model_validate(item.model_dump(mode="json"))
+                    for item in inspection.properties
+                ),
+                omissions=tuple(
+                    PublicPropertyOmission.model_validate(item.model_dump(mode="json"))
+                    for item in inspection.omissions
+                ),
+                complete=inspection.complete,
+                truncated=inspection.truncated,
+                ordering=inspection.ordering,
+                inspection_scope=inspection.inspection_scope,
+            ),
+        )
+
     def _document_preflight(
         self,
         request_id: str,
         result_type: type[PublicResultT],
+        *,
+        required_capability: str = "document_read",
     ) -> PublicResultT | None:
         status = self._connection_status(request_id)
         if isinstance(status, DisconnectedConnectionStatus):
@@ -576,7 +685,10 @@ class ReadOnlyPublicService:
                 self._now(),
                 PublicErrorCode.PROTOCOL_MISMATCH,
             )
-        if "document_read" not in status.capabilities:
+        if "document_read" not in status.capabilities or (
+            required_capability != "document_read"
+            and required_capability not in status.capabilities
+        ):
             return _error_result(
                 result_type,
                 request_id,
@@ -614,6 +726,17 @@ class ReadOnlyPublicService:
             InspectionErrorCode.STALE_OBJECT_ID: PublicErrorCode.STALE_OBJECT_ID,
             InspectionErrorCode.INSPECTION_LIMIT_EXCEEDED: PublicErrorCode.LIMIT_EXCEEDED,
         }.get(error.code, PublicErrorCode.INTERNAL_INVARIANT_FAILURE)
+        if error.message_code == "response_size_limit_exceeded":
+            code = PublicErrorCode.RESPONSE_TOO_LARGE
+        elif error.message_code in {
+            "unsupported_object_type",
+            "required_property_unavailable",
+            "property_value_rejected",
+            "object_property_snapshot_unstable",
+        }:
+            code = PublicErrorCode.OPERATION_UNAVAILABLE
+        elif error.message_code == "property_type_mismatch":
+            code = PublicErrorCode.INTERNAL_INVARIANT_FAILURE
         return _error_result(result_type, request_id, self._now(), code)
 
     def _exception_result(
@@ -701,12 +824,7 @@ def validate_input(model: type[Any], payload: dict[str, Any]) -> Any:
 
 def enforce_result_size(result: PublicResultT) -> PublicResultT:
     payload = result.model_dump(mode="json", by_alias=True)
-    size = len(
-        json.dumps(payload, ensure_ascii=True, allow_nan=False, separators=(",", ":")).encode(
-            "utf-8"
-        )
-    )
-    if size <= MAX_PUBLIC_RESULT_BYTES:
+    if _public_structured_result_within_limit(payload):
         return result
     return _error_result(
         type(result),
@@ -714,6 +832,23 @@ def enforce_result_size(result: PublicResultT) -> PublicResultT:
         result.generated_at,
         PublicErrorCode.RESPONSE_TOO_LARGE,
     )
+
+
+def _encode_public_structured_result(payload: Any) -> bytes:
+    """Encode the newline-free aliased MCP structured result for its exact bound."""
+
+    return json.dumps(
+        payload,
+        ensure_ascii=True,
+        allow_nan=False,
+        separators=(",", ":"),
+    ).encode("utf-8")
+
+
+def _public_structured_result_within_limit(payload: Any) -> bool:
+    """Apply the exact newline-free MCP structured-content byte ceiling."""
+
+    return len(_encode_public_structured_result(payload)) <= MAX_PUBLIC_RESULT_BYTES
 
 
 def invalid_request_result(
@@ -795,12 +930,18 @@ def _error_result(
     details: tuple[PublicErrorDetail, ...] = (),
 ) -> PublicResultT:
     message, recovery, retryable = _ERROR_TEXT[code]
-    return result_type(
+    error_model = (
+        PublicErrorV08
+        if result_type in {CapabilitiesToolResult, InspectObjectToolResult}
+        else PublicError
+    )
+    constructor = cast(Any, result_type)
+    return constructor(
         request_id=request_id,
         generated_at=generated_at,
         ok=False,
         data=None,
-        error=PublicError(
+        error=error_model(
             code=code,
             message=message,
             recovery=recovery,
@@ -944,7 +1085,7 @@ _ERROR_TEXT: dict[PublicErrorCode, tuple[str, str, bool]] = {
     ),
     PublicErrorCode.READ_ONLY_POLICY_VIOLATION: (
         "The request is outside the read-only public policy.",
-        "Use one of the five documented read-only tools.",
+        "Use one of the six documented read-only tools.",
         False,
     ),
     PublicErrorCode.BRIDGE_UNAVAILABLE: (

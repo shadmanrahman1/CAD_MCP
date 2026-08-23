@@ -132,6 +132,20 @@ class DocumentLifecycleTracker:
     def is_owner_thread(self) -> bool:
         return threading.get_ident() == self._owner_thread_id
 
+    def is_exact_pending_deleted_object(self, object_proxy: Any) -> bool:
+        """Recognize one terminal deleted proxy without dereferencing it."""
+
+        self.assert_owner_thread()
+        state = self._coordinator.state
+        if not state.active or not state.object_lifecycle_available:
+            return False
+        matches = [
+            tombstone
+            for tombstone in state.object_tombstones
+            if tombstone.object_ref() is object_proxy and tombstone.pending_recreate
+        ]
+        return len(matches) == 1
+
     def activate(
         self,
         *,
@@ -820,15 +834,25 @@ class DocumentLifecycleTracker:
         object_proxy: Any,
         property_name: Any,
         *,
-        current_membership_proven: bool = False,
+        current_membership_proven: bool | None = False,
     ) -> None:
         if threading.get_ident() != self._owner_thread_id:
             self.fail_object_closed()
             return
         state = self._coordinator.state
-        if not current_membership_proven or any(
-            tombstone.object_ref() is object_proxy for tombstone in state.object_tombstones
-        ):
+        exact_tombstones = [
+            tombstone
+            for tombstone in state.object_tombstones
+            if tombstone.object_ref() is object_proxy
+        ]
+        if len(exact_tombstones) == 1 and exact_tombstones[0].pending_recreate:
+            # FreeCAD can emit terminal change notifications while a deleted
+            # proxy still appears in document membership. The exact retained
+            # tombstone is authoritative: this callback cannot restore a live
+            # lifecycle record or identity, and every later read/create path
+            # still rejects the tombstoned proxy.
+            return
+        if exact_tombstones or current_membership_proven is not True:
             self.fail_object_closed()
             return
         exact_candidates = [
@@ -1212,15 +1236,23 @@ class _FreeCADLifecycleObserver:
         if not self._tracker.is_owner_thread():
             self._tracker.fail_object_closed()
             return
+        if self._tracker.is_exact_pending_deleted_object(object_proxy):
+            return
         try:
             document = object_proxy.Document
+        except Exception:
+            self._tracker.fail_object_closed()
+            return
+        try:
+            current_membership_proven = self._current_membership_status(object_proxy, document)
+        except Exception:
+            self._tracker.fail_object_closed()
+            return
+        try:
             self._tracker.mark_object_changed(
                 object_proxy,
                 property_name,
-                current_membership_proven=self._is_current_member(
-                    object_proxy,
-                    document,
-                ),
+                current_membership_proven=current_membership_proven,
             )
         except Exception:
             self._tracker.fail_object_closed()
@@ -1234,21 +1266,25 @@ class _FreeCADLifecycleObserver:
             self._tracker.fail_document_closed()
 
     def _is_current_member(self, object_proxy: Any, document: Any) -> bool:
+        return self._current_membership_status(object_proxy, document) is True
+
+    def _current_membership_status(
+        self,
+        object_proxy: Any,
+        document: Any,
+    ) -> bool | None:
         if document is None:
-            return False
-        get_object = getattr(document, "getObject", None)
-        if not callable(get_object):
-            return False
+            return None
         try:
+            get_object = getattr(document, "getObject", None)
+            if not callable(get_object):
+                return None
             name = object_proxy.Name
-            return (
-                self._is_current_document(document)
-                and isinstance(name, str)
-                and bool(name)
-                and get_object(name) is object_proxy
-            )
+            if not self._is_current_document(document) or not isinstance(name, str) or not name:
+                return None
+            return get_object(name) is object_proxy
         except Exception:
-            return False
+            return None
 
     def _is_current_document(self, document: Any) -> bool:
         list_documents = getattr(self._freecad_module, "listDocuments", None)

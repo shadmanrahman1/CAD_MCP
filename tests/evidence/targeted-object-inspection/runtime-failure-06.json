@@ -1,0 +1,23 @@
+{
+  "schema": "cadforge.006g-runtime-failure/0.1",
+  "attempt": 6,
+  "passed": false,
+  "stage": "delete_recreate_lifecycle",
+  "failure_code": "object_lifecycle_unavailable_after_delete",
+  "inspection_error_code": "FREECAD_INSPECTION_FAILED",
+  "inspection_message_code": "object_lifecycle_unavailable",
+  "functional_fixture_matrix_passed": true,
+  "sequential_100_passed": true,
+  "concurrent_12_passed": true,
+  "public_mcp_passed": true,
+  "non_mutation_comparison_passed": true,
+  "label_identity_passed": true,
+  "delete_action_passed": true,
+  "old_id_stale_passed": true,
+  "installed_parity_before_run": true,
+  "listener_after": false,
+  "freecad_running_after": false,
+  "temporary_profile_present_after": false,
+  "token_persisted": false,
+  "raw_exception_persisted": false
+}

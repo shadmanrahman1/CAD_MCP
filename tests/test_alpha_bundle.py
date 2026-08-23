@@ -119,8 +119,8 @@ def test_real_alpha_bundle_inventory_hashes_security_and_reproducibility(tmp_pat
     expected_commit, expected_tag, _epoch, expected_dirty = builder._source_metadata(
         allow_dirty=True
     )
-    assert manifest.bundle_name == "cadforge-alpha-0.7.1"
-    assert manifest.product_version == "0.7.1"
+    assert manifest.bundle_name == "cadforge-alpha-0.8.0"
+    assert manifest.product_version == "0.8.0"
     assert manifest.source_commit == expected_commit
     assert re.fullmatch(r"[0-9a-f]{40}", manifest.source_commit)
     assert manifest.source_dirty is expected_dirty

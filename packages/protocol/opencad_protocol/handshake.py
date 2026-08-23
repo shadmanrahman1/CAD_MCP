@@ -26,7 +26,11 @@ class BridgeHandshakeResult:
     session_id: str
     protocol_version: str = PROTOCOL_VERSION
     bridge_version: str = BRIDGE_VERSION
-    capabilities: tuple[str, ...] = ("health", "document_read")
+    capabilities: tuple[str, ...] = (
+        "health",
+        "document_read",
+        "targeted_object_inspection",
+    )
 
     def __post_init__(self) -> None:
         if self.protocol_version != PROTOCOL_VERSION:

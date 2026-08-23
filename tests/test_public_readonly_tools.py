@@ -54,14 +54,21 @@ SNAP_ID = InspectionSnapshotId(_id("snap_", 1))
 IDENTITY_ID = IdentitySessionId(_id("ids_", 1))
 
 
-def _connected(*, freecad: str = "1.1.1") -> ConnectedConnectionStatus:
+def _connected(
+    *,
+    freecad: str = "1.1.1",
+    targeted: bool = True,
+) -> ConnectedConnectionStatus:
+    capabilities = ["health", "document_read"]
+    if targeted:
+        capabilities.append("targeted_object_inspection")
     return ConnectedConnectionStatus(
         bridge_version="0.1.0",
         freecad_version=freecad,
         python_version="3.11.14",
         occt_version="7.8.1",
         session_id="session",
-        capabilities=("health", "document_read"),
+        capabilities=tuple(capabilities),
         latency_ms=1,
     )
 
@@ -225,6 +232,21 @@ def test_health_and_capabilities_are_layered_and_read_only() -> None:
     assert capabilities.data.write_enabled is False
     assert capabilities.data.arbitrary_python_enabled is False
     assert all(tool.read_only for tool in capabilities.data.tools)
+
+
+def test_health_degrades_alignment_for_old_same_version_bridge() -> None:
+    client = _FakeClient()
+    client.status = _connected(targeted=False)
+
+    health = _service(client).health("req_old_bridge", HealthInput())
+
+    assert health.data is not None
+    assert health.data.overall == "degraded"
+    alignment = next(
+        layer for layer in health.data.layers if layer.name == "package_bridge_alignment"
+    )
+    assert alignment.status == "degraded"
+    assert alignment.remediation == "Restart FreeCAD with the CADForge 0.8 add-on."
 
 
 def test_all_public_tools_use_only_typed_reads_and_preserve_fake_state() -> None:

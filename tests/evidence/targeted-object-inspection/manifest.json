@@ -1,0 +1,61 @@
+{
+    "artifacts":  [
+                      {
+                          "name":  "environment",
+                          "path":  "environment.json",
+                          "status":  "passed"
+                      },
+                      {
+                          "name":  "public-discovery",
+                          "path":  "public-discovery.json",
+                          "status":  "passed"
+                      },
+                      {
+                          "name":  "native-fixtures",
+                          "path":  "native-fixtures.json",
+                          "status":  "passed"
+                      },
+                      {
+                          "name":  "identity-lifecycle",
+                          "path":  "identity-lifecycle.json",
+                          "status":  "passed"
+                      },
+                      {
+                          "name":  "repeated-sequential",
+                          "path":  "repeated-sequential.json",
+                          "status":  "passed"
+                      },
+                      {
+                          "name":  "bounded-concurrent",
+                          "path":  "bounded-concurrent.json",
+                          "status":  "passed"
+                      },
+                      {
+                          "name":  "byte-boundary",
+                          "path":  "byte-boundary.json",
+                          "status":  "passed"
+                      },
+                      {
+                          "name":  "public-mcp",
+                          "path":  "public-mcp.json",
+                          "status":  "passed"
+                      },
+                      {
+                          "name":  "doctor",
+                          "path":  "doctor.json",
+                          "status":  "passed"
+                      },
+                      {
+                          "name":  "non-mutation",
+                          "path":  "non-mutation.json",
+                          "status":  "passed"
+                      },
+                      {
+                          "name":  "cleanup",
+                          "path":  "cleanup.json",
+                          "status":  "passed"
+                      }
+                  ],
+    "milestone":  "006G",
+    "schema":  "cadforge.006g-evidence-manifest/0.1"
+}
