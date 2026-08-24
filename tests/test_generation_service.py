@@ -119,6 +119,12 @@ class FakeBackend:
     def close(self) -> None:
         self.closed = True
 
+    def render(self, object_name: str, view: str, destination: Path) -> Path:
+        produced = destination.with_suffix(".png")
+        produced.parent.mkdir(parents=True, exist_ok=True)
+        produced.write_bytes(b"preview:" + object_name.encode() + b":" + view.encode())
+        return produced
+
     def generate_parts(
         self,
         source: str,
