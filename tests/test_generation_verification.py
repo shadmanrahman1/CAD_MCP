@@ -126,7 +126,7 @@ def test_full_bracket_plan_passes_on_correct_geometry() -> None:
             {"assertion": "hole_spacing", "spacing_mm": 70.0},
         ]
     )
-    plan = compile_plan(spec, "bracket-v0.1", volume_target="bracket")
+    plan = compile_plan(spec, "bracket/0.1", volume_target="bracket")
     results = evaluate_plan(
         plan,
         _observations(),
@@ -154,7 +154,7 @@ def json_roundtrip(value):
 )
 def test_hole_spacing_tolerance_boundaries(actual_spacing: float, expected_status: str) -> None:
     spec = _spec([{"assertion": "hole_spacing", "spacing_mm": 70.0}])
-    plan = compile_plan(spec, "bracket-v0.1", volume_target="bracket")
+    plan = compile_plan(spec, "bracket/0.1", volume_target="bracket")
     offset = (70.0 - actual_spacing) / 2
     observations = _observations(holes=((5.0, -35.0 + offset, 0, 0), (5.0, 35.0 - offset, 0, 0)))
     results = evaluate_plan(plan, observations)
@@ -163,7 +163,7 @@ def test_hole_spacing_tolerance_boundaries(actual_spacing: float, expected_statu
 
 def test_wrong_hole_diameter_fails_with_deviation() -> None:
     spec = _spec([{"assertion": "hole_diameter", "diameter_mm": 5.0}])
-    plan = compile_plan(spec, "bracket-v0.1", volume_target="bracket")
+    plan = compile_plan(spec, "bracket/0.1", volume_target="bracket")
     results = evaluate_plan(plan, _observations(holes=((6.0, -35.0, 0, 0), (6.0, 35.0, 0, 0))))
     assert results[0].status == "fail"
     assert results[0].absolute_error == pytest.approx(1.0)
@@ -174,7 +174,7 @@ def test_wrong_hole_diameter_fails_with_deviation() -> None:
 
 def test_non_four_decimal_diameter_keeps_full_precision() -> None:
     spec = _spec([{"assertion": "hole_diameter", "diameter_mm": 5.00003}])
-    plan = compile_plan(spec, "bracket-v0.1", volume_target="bracket")
+    plan = compile_plan(spec, "bracket/0.1", volume_target="bracket")
     results = evaluate_plan(
         plan, _observations(holes=((5.00003, -35.0, 0, 0), (5.00003, 35.0, 0, 0)))
     )
@@ -190,7 +190,7 @@ def test_hole_count_mismatch_fails_and_wrong_count_not_evaluable_for_spacing() -
             {"assertion": "hole_spacing", "spacing_mm": 70.0},
         ]
     )
-    plan = compile_plan(spec, "bracket-v0.1", volume_target="bracket")
+    plan = compile_plan(spec, "bracket/0.1", volume_target="bracket")
     one_hole = _observations(holes=((5.0, -35.0, 0, 0),))
     results = evaluate_plan(plan, one_hole)
     statuses = {r.kind: r.status for r in results}
@@ -201,7 +201,7 @@ def test_hole_count_mismatch_fails_and_wrong_count_not_evaluable_for_spacing() -
 
 def test_component_count_prefix_counts_named_parts() -> None:
     spec = _table_spec_with_legs()
-    plan = compile_plan(spec, "table-v0.1", volume_target="table")
+    plan = compile_plan(spec, "table/0.1", volume_target="table")
     names = ("tabletop", "leg_a", "leg_b", "leg_c", "leg_d", "table")
     observations = GeometryObservations(
         bounding_boxes={},
@@ -224,7 +224,7 @@ def test_holes_error_maps_to_not_evaluable_not_fail() -> None:
             {"assertion": "hole_spacing", "spacing_mm": 70.0},
         ]
     )
-    plan = compile_plan(spec, "bracket-v0.1", volume_target="bracket")
+    plan = compile_plan(spec, "bracket/0.1", volume_target="bracket")
     broken = GeometryObservations(
         bounding_boxes={"bracket": BoundingBoxObservation("bracket", 100.0, 60.0, 10.0)},
         volumes={},
