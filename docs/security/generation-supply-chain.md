@@ -49,21 +49,46 @@ on 2026-08-24; the recorded SHA is the evaluated revision.
   allowlist (os/pathlib/shutil/socket/urllib/subprocess blocked by default).
   Never inside OpenCADBridge, never in the MCP server process itself.
 - Transport is local stdio only. The sidecar's HTTP mode has no built-in
-  authentication and is PROHIBITED for any CADForge launch mode.
+  authentication and is PROHIBITED for any CADForge launch mode; the
+  orchestrator launcher must reject any configuration requesting it, and a
+  negative integration test must pin that rejection.
 - First-alpha constraint discovered in the integration spike: on Windows, the
   default worker-subprocess mode hangs on the first sandboxed import
   (`from build123d import *` exceeds 900 s while direct import costs ~4 s);
   `--in-process` completes in ~4 s and passed all 15 spike checks. Until
   upstream fixes worker spawn plumbing, CADForge launches the sidecar with
-  `--in-process` and compensates at the orchestrator level with bounded
-  execution timeouts, artifact-path confinement under the approved workspace,
-  and mandatory process teardown after each design session. Crash containment
-  is therefore weaker than the subprocess design intends; treat sidecar
-  crashes as session-fatal and rebuild deterministically from DesignSpec.
-- All generated artifacts must be written to explicit paths under the approved
-  workspace root passed to the orchestrator; the spike observed the sidecar's
-  default temp location escaping the workspace when no `save_to` is given, so
-  CADForge always supplies explicit artifact paths.
+  `--in-process` and compensates at the orchestrator level. The in-process
+  degradation is broader than crash containment alone and is accepted only
+  for the local single-user alpha with these compensations:
+  - No worker crash containment: sidecar crashes are session-fatal; designs
+    rebuild deterministically from DesignSpec plus parameters.
+  - No operation timeouts inside the sidecar (native OCC calls are
+    uninterruptible in-process): every orchestrator-side call carries a hard
+    deadline; on breach the ENTIRE sidecar process tree is killed
+    (`taskkill /T` or an equivalent Windows Job Object), never just the
+    direct child.
+  - `--memory-limit-mb` / `--cpu-limit-s` are ignored by upstream in this
+    mode: RAM exhaustion is mitigated only by recipe complexity budgets and
+    the process-tree kill above; document per-family expected memory in the
+    recipe metadata.
+  - The validity gate may silently skip mesh-level checks for large/complex
+    parts in-process: CADForge verification reports MUST record the observed
+    gate depth and any skipped check classes so a shallow validation can
+    never masquerade as a full one.
+  - Relative artifact filenames resolve against the sidecar's working
+    directory: the orchestrator MUST pin the sidecar CWD to the workspace
+    root AND pass explicit absolute artifact paths under that root; a
+    confinement regression test must prove both.
+  - The mode choice is re-evaluated per platform at G-09 packaging rather
+    than being hardcoded; if upstream repairs worker-spawn plumbing on
+    Windows, subprocess mode (with its containment) becomes preferred again.
+- All generated artifacts must be written to explicit absolute paths under
+  the approved workspace root; the spike observed both default temp escapes
+  (render without `save_to`) and CWD-relative resolution, so the orchestrator
+  enforces path confinement centrally.
+- The generation environment runs `pip-audit` when it first materializes at
+  G-02 and again before any release, recording results alongside CADForge's
+  own audit.
 - No bridge tokens, FreeCAD credentials, or host paths are passed to the
   sidecar environment.
 

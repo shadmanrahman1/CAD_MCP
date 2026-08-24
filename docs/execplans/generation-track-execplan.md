@@ -61,8 +61,13 @@ bracket, phone case, enclosure, flange/adapter.
    safety (sidecar refusal classes); execution success; B-Rep validity
    (sidecar `validate`); numeric measurement comparison against DesignSpec
    assertions via sidecar `measure`; relationship checks (leg inset, bolt
-   circle); visual snapshot last. Produces the deterministic verification
-   report embedded in the artifact manifest.
+   circle); visual snapshot last. Before implementing assertion machinery,
+   evaluate upstream `verify_spec`/`suggest_spec` as a wrapped substrate for
+   envelope/volume/hole-pattern conformance so CADForge owns the report
+   schema without duplicating kernel-level checking. Verification reports
+   record observed gate depth and skipped check classes (in-process mode may
+   skip mesh-level checks on complex parts). Produces the deterministic
+   verification report embedded in the artifact manifest.
 4. **Bounded repair loop**: classify failure (syntax / security refusal /
    exec timeout / invalid B-Rep / assertion mismatch) -> smallest targeted
    source edit (parameter or construction fix, guided by sidecar
@@ -125,14 +130,18 @@ environments, deterministic fixtures, recorded commands/counts/durations.
 - DesignSpec: schema accept/reject matrix, unknown-field rejection, bounds
   violations, unit enforcement.
 - Orchestrator: spawn/warm-up/execute/teardown lifecycle against the real
-  sidecar executable; timeout kill; double-start protection; process-liveness
-  after close.
+  sidecar executable; timeout kill of the ENTIRE process tree; double-start
+  protection; process-liveness after close; sidecar CWD pinned to the
+  workspace root with a relative-path confinement test; negative test that
+  the launcher rejects HTTP transport configuration.
 - Verifier: golden fixture models with known-good and known-bad measurements
-  (bracket with wrong hole spacing must FAIL numerically).
+  (bracket with wrong hole spacing must FAIL numerically); gate-depth/skipped-
+  check reporting.
 - Repair loop: seeded syntax fault, seeded assertion mismatch; both recover
   within cap; unfixable case terminates with typed failure.
 - Sandbox: reuse spike refusal set as regression (open/subprocess/socket/
-  eval/syntax), plus workspace-path confinement.
+  eval/syntax) plus dunder-access and `getattr` bypass vectors, plus
+  workspace-path confinement.
 - Manifest: hash stability across two identical generations; rejection of
   paths escaping the workspace root.
 
