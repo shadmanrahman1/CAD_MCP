@@ -1,28 +1,51 @@
-"""Application-level generation+verification service: DesignSpec in, proof out."""
+"""Application-level generation+verification service with bounded repair."""
 
 from __future__ import annotations
 
 import datetime as _dt
+import json
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from opencad_designspec.spec import DesignSpec
+from opencad_protocol.validation import ProtocolValidationError
 
 from opencad_generation import recipes
+from opencad_generation.attempts import (
+    AttemptRecord,
+    PreviewRecord,
+    new_attempt_id,
+    write_attempt_index,
+    write_attempt_record,
+)
 from opencad_generation.errors import GenerationError, GenerationErrorCode
+from opencad_generation.hashing import design_spec_sha256, sha256_canonical, sha256_text
 from opencad_generation.manifest import (
     ArtifactRecord,
     build_manifest,
     sha256_file,
-    sha256_text,
     write_manifest,
 )
 from opencad_generation.observations import GeometryObservations
 from opencad_generation.paths import prepare_workspace, resolve_artifact_path
 from opencad_generation.plan import compile_plan
+from opencad_generation.protocols import RepairProvider
 from opencad_generation.recipes import Recipe
-from opencad_generation.tolerance import VOLUME_RELATIVE_TOLERANCE
+from opencad_generation.repair import (
+    FailedAssertionView,
+    RepairContext,
+    RepairProposal,
+    validate_proposal_for_context,
+)
+
+PREVIEW_VIEWS: dict[str, str] = {
+    "isometric": "iso",
+    "front": "front",
+    "top": "top",
+    "right": "side",
+}
 
 
 @dataclass(frozen=True)
@@ -37,6 +60,22 @@ class GenerationResult:
     warnings: tuple[str, ...]
     manifest_relative_path: str | None
     report_relative_path: str | None
+    attempt_id: str | None = None
+    source_relative_path: str | None = None
+    source_sha256: str | None = None
+    previews: tuple[PreviewRecord, ...] = ()
+    overall_status: str | None = None
+    report_sha256: str | None = None
+
+
+@dataclass(frozen=True)
+class RepairWorkflowResult:
+    state: str
+    reason: str | None
+    design_spec_sha256: str
+    attempts: tuple[dict[str, Any], ...]
+    final_result: GenerationResult | None
+    attempts_index_relative_path: str | None
 
 
 class GenerationService:
@@ -44,6 +83,9 @@ class GenerationService:
 
     def __init__(self, backend: Any) -> None:
         self._backend = backend
+        self._state_lock = threading.Lock()
+        self._current_workspace_root: Path | None = None
+        self._preview_warnings: tuple[str, ...] = ()
         from opencad_generation.recipes import bracket as _bracket_recipe
 
         assert _bracket_recipe.RECIPE_ID
@@ -68,9 +110,332 @@ class GenerationService:
         recipe = recipes.select(spec)
         resolved = spec.validate_values(values) if values is not None else spec.default_values()
         source_text = recipe.build_source(spec, resolved)
+        return self._generate_from_source(
+            spec=spec,
+            recipe=recipe,
+            resolved=resolved,
+            workspace_root=Path(workspace_root),
+            source_text=source_text,
+        )
 
+    def run_with_repair(
+        self,
+        spec: DesignSpec,
+        workspace_root: Path,
+        values: dict[str, float] | None = None,
+        *,
+        repair_provider: RepairProvider,
+        max_repairs: int = 2,
+    ) -> RepairWorkflowResult:
+        if max_repairs < 0 or max_repairs > 5:
+            raise GenerationError(
+                GenerationErrorCode.REPAIR_PROPOSAL_INVALID,
+                "repair budget outside the reviewed policy range",
+            )
+        recipe = recipes.select(spec)
+        resolved = spec.validate_values(values) if values is not None else spec.default_values()
+        initial_source = recipe.build_source(spec, resolved)
         root = prepare_workspace(Path(workspace_root))
-        run_name = _timestamped_run_name(root, spec.design_id, _assembly_target(recipe))
+        spec_hash = design_spec_sha256(spec)
+
+        attempts: list[dict[str, Any]] = []
+        records: list[tuple[AttemptRecord, GenerationResult]] = []
+        parent_id: str | None = None
+        proposal: RepairProposal | None = None
+        proposal_sha: str | None = None
+        state: str | None = None
+        reason: str | None = None
+
+        for slot in range(max_repairs + 1):
+            is_initial = slot == 0
+            source_text = (
+                initial_source
+                if is_initial
+                else (proposal.replacement_source if proposal is not None else "")
+            )
+            attempt_id = new_attempt_id()
+            run_name = _timestamped_run_name(root, spec.design_id, _assembly_target(recipe))
+            try:
+                result = self._generate_from_source(
+                    spec=spec,
+                    recipe=recipe,
+                    resolved=resolved,
+                    workspace_root=root,
+                    source_text=source_text,
+                    run_hint=run_name,
+                    attempt_id=attempt_id,
+                    parent_attempt_id=parent_id,
+                    repair_proposal_sha256=None if is_initial else proposal_sha,
+                )
+            except GenerationError as exc:
+                if is_initial:
+                    raise
+                failed_result = GenerationResult(
+                    status="GENERATION_FAILED",
+                    design_id=spec.design_id,
+                    recipe_id=recipe.recipe_id,
+                    backend_name="build123d-mcp",
+                    parameters=dict(sorted(resolved.items())),
+                    verification={
+                        "overall_status": "failed",
+                        "summary": {},
+                        "assertions": [],
+                    },
+                    artifacts=(),
+                    warnings=(f"{exc.code.value}: {exc.message}",),
+                    manifest_relative_path=None,
+                    report_relative_path=None,
+                    attempt_id=attempt_id,
+                    source_relative_path=f"source/{run_name}_source.py",
+                    source_sha256=sha256_text(source_text),
+                    previews=(),
+                    overall_status="failed",
+                )
+                record = self._attempt_record(
+                    result=failed_result,
+                    attempt_id=attempt_id,
+                    parent_attempt_id=parent_id,
+                    spec=spec,
+                    spec_hash=spec_hash,
+                    recipe=recipe,
+                    repair_proposal_sha256=None if is_initial else proposal_sha,
+                    execution_failure=exc,
+                )
+                record_sha = write_attempt_record(
+                    resolve_artifact_path(root, f"attempts/{attempt_id}.json"), record
+                )
+                attempts.append(
+                    {
+                        "attempt_id": attempt_id,
+                        "parent_attempt_id": parent_id,
+                        "record_relative_path": f"attempts/{attempt_id}.json",
+                        "record_sha256": record_sha,
+                        "status": record.status,
+                    }
+                )
+                state = "REPAIR_EXECUTION_FAILURE"
+                reason = f"{exc.code.value}: {exc.message}"
+                break
+
+            record = self._attempt_record(
+                result=result,
+                attempt_id=attempt_id,
+                parent_attempt_id=parent_id,
+                spec=spec,
+                spec_hash=spec_hash,
+                recipe=recipe,
+                repair_proposal_sha256=None if is_initial else proposal_sha,
+            )
+            record_sha = write_attempt_record(
+                resolve_artifact_path(root, f"attempts/{attempt_id}.json"), record
+            )
+            attempts.append(
+                {
+                    "attempt_id": attempt_id,
+                    "parent_attempt_id": parent_id,
+                    "record_relative_path": f"attempts/{attempt_id}.json",
+                    "record_sha256": record_sha,
+                    "status": record.status,
+                }
+            )
+            records.append((record, result))
+
+            if result.status == "GENERATED_AND_VERIFIED":
+                state = "VERIFIED_FIRST_ATTEMPT" if is_initial else "VERIFIED_AFTER_REPAIR"
+                break
+            failure_class = (
+                "VERIFICATION_NOT_EVALUABLE"
+                if result.overall_status == "not_verified"
+                else "VERIFICATION_FAILURE"
+            )
+            if slot == max_repairs:
+                state = "REPAIR_BUDGET_EXHAUSTED"
+                reason = failure_class
+                break
+
+            context = self._build_context(
+                result=result, record=record, spec_hash=spec_hash, recipe=recipe
+            )
+            try:
+                proposal = repair_provider.provide(context)
+            except ProtocolValidationError as exc:
+                state = "REPAIR_PROPOSAL_REJECTED"
+                reason = str(exc)
+                break
+            except Exception as exc:  # noqa: BLE001 - provider must not crash the loop
+                state = "REPAIR_PROPOSAL_REJECTED"
+                reason = f"provider raised {type(exc).__name__}"
+                break
+            if proposal is None:
+                state = "REPAIR_NO_PROPOSAL"
+                reason = failure_class
+                break
+            try:
+                validate_proposal_for_context(proposal, context)
+            except ProtocolValidationError as exc:
+                state = "REPAIR_PROPOSAL_REJECTED"
+                reason = str(exc)
+                break
+
+            proposal_sha = sha256_canonical(proposal.model_dump())
+            self._persist_proposal(root, attempt_id, proposal, proposal_sha)
+            parent_id = attempt_id
+
+        assert state is not None
+        index_relative: str | None = None
+        final_record, final_result = records[-1] if records else (None, None)
+        if attempts:
+            index_relative = "attempts/index.json"
+            index_sha = write_attempt_index(
+                resolve_artifact_path(root, index_relative),
+                design_id=spec.design_id,
+                design_spec_sha256=spec_hash,
+                entries=list(attempts),
+            )
+            if final_result is not None and final_result.manifest_relative_path:
+                self._attach_attempt_index(
+                    root, final_result.manifest_relative_path, index_relative, index_sha
+                )
+        del final_record
+        return RepairWorkflowResult(
+            state=state,
+            reason=reason,
+            design_spec_sha256=spec_hash,
+            attempts=tuple(attempts),
+            final_result=final_result,
+            attempts_index_relative_path=index_relative,
+        )
+
+    def _persist_proposal(
+        self, root: Path, attempt_id: str, proposal: RepairProposal, proposal_sha: str
+    ) -> None:
+        path = resolve_artifact_path(root, f"proposals/{attempt_id}.json")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = (
+            json.dumps(
+                proposal.model_dump(), ensure_ascii=True, sort_keys=True, separators=(",", ":")
+            )
+            + "\n"
+        )
+        path.write_bytes(payload.encode("utf-8"))
+        assert sha256_canonical(proposal.model_dump()) == proposal_sha
+
+    def _attach_attempt_index(
+        self, root: Path, manifest_relative: str, index_relative: str, index_sha: str
+    ) -> None:
+        import json
+
+        manifest_path = resolve_artifact_path(root, manifest_relative)
+        manifest = json.loads(manifest_path.read_bytes().decode("utf-8"))
+        manifest["attempt_index"] = {
+            "relative_path": index_relative,
+            "sha256": index_sha,
+        }
+        write_manifest(manifest_path, manifest)
+
+    def _build_context(
+        self,
+        *,
+        result: GenerationResult,
+        record: AttemptRecord,
+        spec_hash: str,
+        recipe: Recipe,
+    ) -> RepairContext:
+        failed = [
+            FailedAssertionView(
+                assertion_id=item["assertion_id"],
+                kind=item["kind"],
+                target=item["target"],
+                expected=item["expected"],
+                actual=item["actual"],
+                absolute_error=item["absolute_error"],
+            )
+            for item in result.verification.get("assertions", [])
+            if item["status"] != "pass"
+        ]
+        versions = getattr(self._backend, "versions", None)
+        return RepairContext(
+            design_id=result.design_id,
+            design_spec_sha256=spec_hash,
+            recipe_id=recipe.recipe_id,
+            attempt_id=result.attempt_id or "",
+            parent_source_sha256=result.source_sha256 or "",
+            source_text=self._load_source_text(result.source_relative_path),
+            failed_assertions=tuple(failed),
+            verification_overall=result.overall_status or "",
+            preview_relative_paths=tuple(p.relative_path for p in result.previews),
+            backend_name=getattr(versions, "backend_name", ""),
+            build123d_version=getattr(versions, "build123d_version", ""),
+            ocp_version=getattr(versions, "ocp_version", ""),
+        )
+
+    def _load_source_text(self, relative: str | None) -> str:
+        if relative is None:
+            return ""
+        root = self._current_workspace_root
+        if root is None:
+            return ""
+        return resolve_artifact_path(root, relative).read_text(encoding="utf-8")
+
+    def _attempt_record(
+        self,
+        *,
+        result: GenerationResult,
+        attempt_id: str,
+        parent_attempt_id: str | None,
+        spec: DesignSpec,
+        spec_hash: str,
+        recipe: Recipe,
+        repair_proposal_sha256: str | None,
+        execution_failure: Exception | None = None,
+    ) -> AttemptRecord:
+        failure_class = None
+        if execution_failure is not None:
+            failure_class = "REPAIR_EXECUTION_FAILURE"
+        elif result.status != "GENERATED_AND_VERIFIED":
+            failure_class = (
+                "VERIFICATION_NOT_EVALUABLE"
+                if result.overall_status == "not_verified"
+                else "VERIFICATION_FAILURE"
+            )
+        return AttemptRecord(
+            attempt_id=attempt_id,
+            parent_attempt_id=parent_attempt_id,
+            design_id=result.design_id,
+            design_spec_sha256=spec_hash,
+            recipe_id=recipe.recipe_id,
+            status=result.status,
+            source_relative_path=result.source_relative_path or "",
+            source_sha256=result.source_sha256 or "",
+            artifacts=tuple(a.model_dump() for a in result.artifacts),
+            verification_report_relative_path=result.report_relative_path,
+            verification_report_sha256=result.report_sha256,
+            verification_overall=result.overall_status,
+            previews=tuple(result.previews),
+            failure_classification=failure_class,
+            repair_proposal_sha256=repair_proposal_sha256,
+            backend_name=result.backend_name,
+            upstream_pin=getattr(getattr(self._backend, "versions", None), "upstream_pin", None),
+        )
+
+    def _generate_from_source(
+        self,
+        *,
+        spec: DesignSpec,
+        recipe: Recipe,
+        resolved: dict[str, float],
+        workspace_root: Path,
+        source_text: str,
+        run_hint: str | None = None,
+        attempt_id: str | None = None,
+        parent_attempt_id: str | None = None,
+        repair_proposal_sha256: str | None = None,
+    ) -> GenerationResult:
+        del parent_attempt_id, repair_proposal_sha256
+        root = prepare_workspace(workspace_root)
+        self._current_workspace_root = root
+        attempt_id = attempt_id or new_attempt_id()
+        run_name = run_hint or _timestamped_run_name(root, spec.design_id, _assembly_target(recipe))
 
         source_relative = f"source/{run_name}_source.py"
         source_path = resolve_artifact_path(root, source_relative)
@@ -88,7 +453,7 @@ class GenerationService:
         self.ensure_started()
         versions = getattr(self._backend, "versions", None)
 
-        generation = self._backend.generate_parts(
+        self._backend.generate_parts(
             source_text,
             _expected_parts(recipe),
             (
@@ -97,7 +462,6 @@ class GenerationService:
             ),
             validation_target=assembly_target,
         )
-
         observation_targets = tuple(dict.fromkeys((*_expected_parts(recipe), assembly_target)))
         try:
             observations: GeometryObservations = self._backend.observe(
@@ -114,7 +478,6 @@ class GenerationService:
                     f"verification could not observe the generated geometry: {exc.message}",
                 ) from exc
             raise
-        del generation
 
         plan = compile_plan(spec, recipe.recipe_id, volume_target=assembly_target)
         from opencad_generation.evaluator import evaluate_plan
@@ -125,7 +488,7 @@ class GenerationService:
             plan,
             observations,
             volume_benchmark=benchmark,
-            relative_volume_tolerance=VOLUME_RELATIVE_TOLERANCE,
+            relative_volume_tolerance=_volume_tolerance(),
         )
         report = build_report(
             plan=plan,
@@ -149,6 +512,9 @@ class GenerationService:
                 ("step", step_relative, step_absolute),
                 ("stl", stl_relative, stl_absolute),
             )
+        )
+        previews = self._render_previews(
+            root=root, run_name=run_name, assembly_target=assembly_target
         )
         verification_block = {
             "report_schema": report["verification_schema"],
@@ -195,10 +561,58 @@ class GenerationService:
                 "assertions": report["assertions"],
             },
             artifacts=artifacts,
-            warnings=tuple(report["warnings"]),
+            warnings=tuple(report["warnings"]) + tuple(self._preview_warnings),
             manifest_relative_path=manifest_relative,
             report_relative_path=report_relative,
+            attempt_id=attempt_id,
+            source_relative_path=source_relative,
+            source_sha256=sha256_text(source_text),
+            previews=previews,
+            overall_status=overall,
+            report_sha256=sha256_bytes(report_bytes),
         )
+
+    def _render_previews(
+        self, *, root: Path, run_name: str, assembly_target: str
+    ) -> tuple[PreviewRecord, ...]:
+        rendered: list[PreviewRecord] = []
+        warnings: list[str] = []
+        for cadforge_view, upstream_direction in PREVIEW_VIEWS.items():
+            requested = resolve_artifact_path(root, f"previews/{run_name}_{cadforge_view}.png")
+            try:
+                produced = self._backend.render(assembly_target, upstream_direction, requested)
+            except GenerationError as exc:
+                warnings.append(f"{cadforge_view}: {exc.code.value}")
+                continue
+            except (OSError, ValueError) as exc:
+                warnings.append(f"{cadforge_view}: preview render failed ({type(exc).__name__})")
+                continue
+            try:
+                produced_relative = produced.relative_to(root).as_posix()
+                rendered.append(
+                    PreviewRecord(
+                        view=cadforge_view,
+                        fmt=produced.suffix.lstrip(".").lower(),
+                        relative_path=produced_relative,
+                        size_bytes=produced.stat().st_size,
+                        sha256=sha256_file(produced),
+                    )
+                )
+            except (OSError, ValueError) as exc:
+                warnings.append(f"{cadforge_view}: preview artifact invalid ({type(exc).__name__})")
+        with self._state_lock:
+            self._preview_warnings = tuple(warnings)
+        return tuple(rendered)
+
+    @property
+    def preview_warnings(self) -> tuple[str, ...]:
+        return self._preview_warnings
+
+
+def _volume_tolerance() -> float:
+    from opencad_generation.tolerance import VOLUME_RELATIVE_TOLERANCE
+
+    return VOLUME_RELATIVE_TOLERANCE
 
 
 def _assembly_target(recipe: Recipe) -> str:
@@ -236,13 +650,14 @@ def _timestamped_run_name(root: Path, design_id: str, assembly_target: str) -> s
     base = f"{design_id}-{stamp}"
     candidate = base
     suffix = 0
+    tails = ("_source.py", "_report.json", "_manifest.json", f"_{assembly_target}.step")
     while any(
         (root / folder / f"{candidate}{tail}").exists()
         for folder, tail in (
-            ("source", "_source.py"),
-            ("artifacts", f"_{assembly_target}.step"),
-            ("manifests", "_manifest.json"),
-            ("verification", "_report.json"),
+            ("source", tails[0]),
+            ("verification", tails[1]),
+            ("manifests", tails[2]),
+            ("artifacts", tails[3]),
         )
     ):
         suffix += 1
@@ -275,5 +690,6 @@ def sidecar_config_for(executable: Path, workspace_root: Path) -> Any:
 __all__ = [
     "GenerationResult",
     "GenerationService",
+    "RepairWorkflowResult",
     "sidecar_config_for",
 ]

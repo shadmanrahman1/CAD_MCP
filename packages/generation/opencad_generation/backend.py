@@ -330,6 +330,56 @@ class Build123dMcpBackend:
             holes_error=bool(payload.get("holes_error")),
         )
 
+    def render(
+        self,
+        object_name: str,
+        view: str,
+        destination: Path,
+    ) -> Path:
+        """Render one named target via upstream render_view into the workspace.
+
+        Returns the actual produced file (png, or the documented headless svg
+        fallback). Raises PREVIEW_FAILURE when nothing usable was produced.
+        """
+        controller = self._require_controller()
+        requested = Path(destination)
+        if not requested.is_absolute():
+            raise GenerationError(
+                GenerationErrorCode.WORKSPACE_ESCAPE,
+                "preview paths must be resolved absolutes under the workspace",
+            )
+        fmt = "png" if requested.suffix.lower() == ".png" else "svg"
+        stem = requested.with_suffix("")
+        for stale in (requested, stem.with_suffix(".png"), stem.with_suffix(".svg")):
+            try:
+                stale.unlink(missing_ok=True)
+            except OSError:
+                pass
+        text = controller.call_tool(
+            "render_view",
+            {
+                "direction": view,
+                "objects": object_name,
+                "format": fmt,
+                "save_to": str(stem),
+                "mode": "3d",
+            },
+            timeout_s=self._config.request_timeout_s,
+        )
+        del text
+        candidates = (
+            requested,
+            stem.with_suffix(".png"),
+            stem.with_suffix(".svg"),
+        )
+        for candidate in candidates:
+            if candidate.exists() and candidate.stat().st_size > 0:
+                return candidate
+        raise GenerationError(
+            GenerationErrorCode.PREVIEW_FAILURE,
+            f"render_view produced no usable artifact for view {view!r}",
+        )
+
     def close(self) -> None:
         if self._controller is not None:
             self._controller.close()

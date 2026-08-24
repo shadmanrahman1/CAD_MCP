@@ -13,6 +13,9 @@ WORKSPACE_DIRECTORIES: tuple[str, ...] = (
     "artifacts",
     "previews",
     "manifests",
+    "verification",
+    "attempts",
+    "proposals",
     "temp",
 )
 

@@ -1,0 +1,63 @@
+{
+  "schema": "cadforge.g04-smoke/0.1",
+  "runs": {},
+  "sandbox_refusals": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "startup_seconds": 1.187,
+  "warmup_seconds": 5.063,
+  "build123d_version": "0.11.1",
+  "ocp_version": "7.9.3.1.1",
+  "demo1_first_try_pass": {
+    "state": "VERIFIED_FIRST_ATTEMPT",
+    "attempts": 1,
+    "seconds": 37.015,
+    "previews": [
+      {
+        "view": "isometric",
+        "format": "png",
+        "sha256": "0eb21610a9bd8b9fe3886ab5ef0abc67fdda81dd402b813aa8de874d55f5d526"
+      },
+      {
+        "view": "front",
+        "format": "png",
+        "sha256": "b9a5dc8627d98ac1e23efe96211df935e1670863ff4121dcaaf6b5a9c4c5552f"
+      },
+      {
+        "view": "top",
+        "format": "png",
+        "sha256": "76e5dfaf2c571b9438fe16c84c5165b70f310cc71efb48ddedba4c9d79015bc8"
+      },
+      {
+        "view": "right",
+        "format": "png",
+        "sha256": "ab26d64e51a86a15b0f1935a1a38775fcec3b3e125c528caf7c6a9b841f22723"
+      }
+    ]
+  },
+  "demo2_repair_success": {
+    "state": "VERIFIED_AFTER_REPAIR",
+    "spec_hash_stable": true,
+    "lineage": [
+      "2679d883b44c",
+      "627690897daf"
+    ],
+    "seconds": 55.891
+  },
+  "demo3_budget_exhausted": {
+    "state": "REPAIR_BUDGET_EXHAUSTED",
+    "attempts": 3,
+    "seconds": 76.734
+  },
+  "demo4_stale_rejected": {
+    "state": "REPAIR_PROPOSAL_REJECTED",
+    "reason_contains_stale": true,
+    "attempts": 1
+  },
+  "sidecar_alive_after_runs": true,
+  "close_seconds": 1.109,
+  "process_gone_after_close": true
+}
