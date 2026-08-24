@@ -1,0 +1,61 @@
+{
+  "schema": "cadforge.g00-sidecar-spike/0.1",
+  "date": "2026-08-24",
+  "upstream": {
+    "slug": "pzfreo/build123d-mcp",
+    "pin": "af2abe9a11831bb37fba5bb99577d7435f7194f3",
+    "license": "Apache-2.0",
+    "install": "uv venv + uv pip install from audited clone"
+  },
+  "environment": {
+    "os": "Windows x64",
+    "python": "3.11",
+    "transport": "stdio",
+    "http_mode": "prohibited_unauthenticated"
+  },
+  "worker_subprocess_mode": {
+    "result": "HANG",
+    "first_sandboxed_import": "no completion >= 900s (exec-timeout kill)",
+    "direct_venv_import_seconds": 3.9,
+    "observed_side_effects": [
+      "typed SecurityError refusals still returned correctly while import path hung",
+      "worker auto-restart with step replay observed after stalls"
+    ],
+    "decision": "unusable for generation until upstream fixes spawn plumbing"
+  },
+  "in_process_mode": {
+    "result": "PASS",
+    "args": ["--in-process", "--exec-timeout", "300"],
+    "cold_warmup_import_seconds": 4.0,
+    "checks_total": 15,
+    "checks_passed": 15,
+    "checks": {
+      "stdio_startup_and_discovery": true,
+      "cold_warmup_import": true,
+      "execute_parametric_box": true,
+      "measure_exact_120_70_30": true,
+      "validate_brep": true,
+      "export_step_iso10303": true,
+      "export_stl": true,
+      "render_svg_preview": true,
+      "blocked_filesystem_open": true,
+      "blocked_subprocess": true,
+      "blocked_socket": true,
+      "blocked_eval": true,
+      "malformed_refused_typed": true,
+      "session_survives_failures": true,
+      "no_filesystem_leak_artifacts": true
+    },
+    "parametric_box": {
+      "code_params": { "length": 120.0, "width": 70.0, "height": 30.0 },
+      "measured_volume_mm3": 252000.0,
+      "faces": 6
+    }
+  },
+  "integration_notes": [
+    "errors return with isError=false and an 'Error:' text prefix; clients must parse text",
+    "sidecar default render/export temp location can escape caller workspace when save_to/filename omitted; CADForge must always pass explicit workspace paths",
+    "_SHORT_TIMEOUT (10s) tool-op budget kills+restarts the worker on slow ops, destroying session state; orchestrator must budget calls conservatively"
+  ],
+  "sanitization": "no credentials, tokens, host paths beyond approved temp roots, or raw tracebacks persisted"
+}
