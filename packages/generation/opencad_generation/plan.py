@@ -8,7 +8,9 @@ from typing import Any
 from opencad_designspec.spec import (
     BoundingBoxAssertion,
     ComponentCountAssertion,
+    CylindricalDiameterPresentAssertion,
     DesignSpec,
+    HoleCenterRadiusAssertion,
     HoleCountAssertion,
     HoleDiameterAssertion,
     HoleSpacingAssertion,
@@ -55,11 +57,12 @@ def compile_plan(spec: DesignSpec, recipe_id: str, *, volume_target: str) -> Ver
     for index, assertion in enumerate(spec.assertions):
         assertion_id = f"{assertion.assertion}_{index:02d}"
         if isinstance(assertion, BoundingBoxAssertion):
+            bbox_target = assertion.target_component or assembly_target
             planned.append(
                 PlannedAssertion(
                     assertion_id=assertion_id,
                     kind="bounding_length",
-                    target=assembly_target,
+                    target=bbox_target,
                     expected={"axis": "x", "value_mm": float(assertion.length_mm)},
                     tolerance_profile="kernel_constructed_dimension",
                 )
@@ -68,7 +71,7 @@ def compile_plan(spec: DesignSpec, recipe_id: str, *, volume_target: str) -> Ver
                 PlannedAssertion(
                     assertion_id=f"{assertion_id}_w",
                     kind="bounding_width",
-                    target=assembly_target,
+                    target=bbox_target,
                     expected={"axis": "y", "value_mm": float(assertion.width_mm)},
                     tolerance_profile="kernel_constructed_dimension",
                 )
@@ -77,12 +80,12 @@ def compile_plan(spec: DesignSpec, recipe_id: str, *, volume_target: str) -> Ver
                 PlannedAssertion(
                     assertion_id=f"{assertion_id}_h",
                     kind="bounding_height",
-                    target=assembly_target,
+                    target=bbox_target,
                     expected={"axis": "z", "value_mm": float(assertion.height_mm)},
                     tolerance_profile="kernel_constructed_dimension",
                 )
             )
-            require("bounding_box", assembly_target)
+            require("bounding_box", bbox_target)
         elif isinstance(assertion, WallThicknessAssertion):
             target = _resolve_thickness_target(spec)
             planned.append(
@@ -128,6 +131,38 @@ def compile_plan(spec: DesignSpec, recipe_id: str, *, volume_target: str) -> Ver
                 )
             )
             require("holes", assembly_target)
+        elif isinstance(assertion, CylindricalDiameterPresentAssertion):
+            planned.append(
+                PlannedAssertion(
+                    assertion_id=assertion_id,
+                    kind="cylinder_diameter_present",
+                    target=assertion.target_component,
+                    expected={
+                        "diameter_mm": float(assertion.diameter_mm),
+                        "minimum_count": int(assertion.minimum_count),
+                    },
+                    tolerance_profile="kernel_constructed_dimension",
+                )
+            )
+            require("bounding_box", assertion.target_component)
+        elif isinstance(assertion, HoleCenterRadiusAssertion):
+            planned.append(
+                PlannedAssertion(
+                    assertion_id=assertion_id,
+                    kind="hole_center_radius",
+                    target=assertion.target_component,
+                    expected={
+                        "radius_mm": float(assertion.radius_mm),
+                        "minimum_radius_mm": (
+                            float(assertion.minimum_radius_mm)
+                            if assertion.minimum_radius_mm is not None
+                            else None
+                        ),
+                    },
+                    tolerance_profile="kernel_constructed_dimension",
+                )
+            )
+            require("holes", assertion.target_component)
         elif isinstance(assertion, ComponentCountAssertion):
             planned.append(
                 PlannedAssertion(

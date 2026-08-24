@@ -13,7 +13,7 @@ from opencad_designspec.spec import DesignSpec
 from opencad_generation.errors import GenerationError, GenerationErrorCode
 from opencad_generation.recipes import Recipe, register
 
-RECIPE_ID = "table-v0.1"
+RECIPE_ID = "table/0.1"
 
 _PARAMETER_NAMES = (
     "length",
@@ -143,5 +143,18 @@ register(
         recipe_id=RECIPE_ID,
         families=frozenset({"table"}),
         build_source=build_source,
+        assembly_target="table",
+        parts=(
+            "tabletop",
+            "leg_front_left",
+            "leg_front_right",
+            "leg_rear_left",
+            "leg_rear_right",
+            "table",
+        ),
+        volume_of=expected_volume,
+        version="0.1",
+        description="Rectangular table with top and four inset legs.",
+        license="MIT",
     )
 )

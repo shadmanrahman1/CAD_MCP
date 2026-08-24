@@ -1,0 +1,1075 @@
+{
+  "schema": "cadforge.g05-benchmark/0.1",
+  "python": "3.11",
+  "cases": [
+    {
+      "family": "table",
+      "variant": "canonical",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 22.125,
+      "summary": {
+        "total": 6,
+        "passed": 6,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-table-canon-20260824T210000_table.step",
+          "size_bytes": 81243,
+          "sha256": "13031ff60ed2e7ee8442d8a2598e176b3db87cfae73aca61ef40e16260ebbc0f"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-table-canon-20260824T210000_table.stl",
+          "size_bytes": 3084,
+          "sha256": "458f6e03dd4ed221bbdcc857eb54faffc34418a6b63f12e357829c91a983feaf"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-table-canon-20260824T210000_isometric.png",
+          "size_bytes": 9554,
+          "sha256": "eb743be0166e3c273fea9126b8f105aa072bbf5bac44a06ed9e8bc2dca088ffd"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-table-canon-20260824T210000_front.png",
+          "size_bytes": 3599,
+          "sha256": "18ea12fa5b575b9eaff9a2a290fac5423912916f79c3570b5dd7e04729493d8a"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-table-canon-20260824T210000_top.png",
+          "size_bytes": 2837,
+          "sha256": "8aa2ee8d622636995e74d0509061f470952cf8793d271f94cd88a7ac16976a0f"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-table-canon-20260824T210000_right.png",
+          "size_bytes": 3475,
+          "sha256": "ac6b1ac28ebe7653f93abcfde0c8df89838481858b10eb4d33d3e8aa5e4b2926"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-table-canon-20260824T210000_manifest.json",
+      "report_relative_path": "verification/bench-table-canon-20260824T210000_report.json"
+    },
+    {
+      "family": "table",
+      "variant": "alternate",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 20.969,
+      "summary": {
+        "total": 6,
+        "passed": 6,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-table-alt-20260824T210022_table.step",
+          "size_bytes": 81389,
+          "sha256": "64a4d1f2d4d62c0ce1baa18e0a5730c40422703376d936a7106f6860dcfdabb4"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-table-alt-20260824T210022_table.stl",
+          "size_bytes": 3084,
+          "sha256": "ed869cda668a7dac26fabb06aa6edd92190f982ece092a08fcf4eae3f34abf87"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-table-alt-20260824T210022_isometric.png",
+          "size_bytes": 9399,
+          "sha256": "e13b5e8e7cf7aa30bff576ca1c63ba4d6df27567801cd5d58a2dcc8f5cee097a"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-table-alt-20260824T210022_front.png",
+          "size_bytes": 3520,
+          "sha256": "402db40c37f2f8b03fb8aeb78a0ccd7337ae2b2e2edd8fb26e1df8f45f1f7adc"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-table-alt-20260824T210022_top.png",
+          "size_bytes": 2833,
+          "sha256": "9907d1369242612e1ecc8ed75367a71a81a1bb587afcf37d5d01b731c96e27be"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-table-alt-20260824T210022_right.png",
+          "size_bytes": 3706,
+          "sha256": "d6acf4d27061ce44b45fc050ce3fc5d1210e3795ad490712c01bfd8536c09f17"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-table-alt-20260824T210022_manifest.json",
+      "report_relative_path": "verification/bench-table-alt-20260824T210022_report.json"
+    },
+    {
+      "family": "bracket",
+      "variant": "canonical",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 20.828,
+      "summary": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-bracket-canon-20260824T210043_bracket.step",
+          "size_bytes": 22750,
+          "sha256": "b7b86c1a1152aa15b54880289d8e1576c8c312c4fbee569b2403be3c5ed58d5f"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-bracket-canon-20260824T210043_bracket.stl",
+          "size_bytes": 51484,
+          "sha256": "11ddc2d1b9303cc0ac0ec0001f1d927bd9426531a4a43ddcbbe8c92e49beb9eb"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-bracket-canon-20260824T210043_isometric.png",
+          "size_bytes": 8093,
+          "sha256": "0eb21610a9bd8b9fe3886ab5ef0abc67fdda81dd402b813aa8de874d55f5d526"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-bracket-canon-20260824T210043_front.png",
+          "size_bytes": 2836,
+          "sha256": "b9a5dc8627d98ac1e23efe96211df935e1670863ff4121dcaaf6b5a9c4c5552f"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-bracket-canon-20260824T210043_top.png",
+          "size_bytes": 4054,
+          "sha256": "76e5dfaf2c571b9438fe16c84c5165b70f310cc71efb48ddedba4c9d79015bc8"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-bracket-canon-20260824T210043_right.png",
+          "size_bytes": 2830,
+          "sha256": "ab26d64e51a86a15b0f1935a1a38775fcec3b3e125c528caf7c6a9b841f22723"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-bracket-canon-20260824T210043_manifest.json",
+      "report_relative_path": "verification/bench-bracket-canon-20260824T210043_report.json"
+    },
+    {
+      "family": "bracket",
+      "variant": "alternate",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 20.906,
+      "summary": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-bracket-alt-20260824T210104_bracket.step",
+          "size_bytes": 22750,
+          "sha256": "c9724b635aa105ac686460264d761006876f34ada36928a18dbec7a838ac9bdd"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-bracket-alt-20260824T210104_bracket.stl",
+          "size_bytes": 51484,
+          "sha256": "11ddc2d1b9303cc0ac0ec0001f1d927bd9426531a4a43ddcbbe8c92e49beb9eb"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-bracket-alt-20260824T210104_isometric.png",
+          "size_bytes": 8093,
+          "sha256": "0eb21610a9bd8b9fe3886ab5ef0abc67fdda81dd402b813aa8de874d55f5d526"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-bracket-alt-20260824T210104_front.png",
+          "size_bytes": 2836,
+          "sha256": "b9a5dc8627d98ac1e23efe96211df935e1670863ff4121dcaaf6b5a9c4c5552f"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-bracket-alt-20260824T210104_top.png",
+          "size_bytes": 4054,
+          "sha256": "76e5dfaf2c571b9438fe16c84c5165b70f310cc71efb48ddedba4c9d79015bc8"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-bracket-alt-20260824T210104_right.png",
+          "size_bytes": 2830,
+          "sha256": "ab26d64e51a86a15b0f1935a1a38775fcec3b3e125c528caf7c6a9b841f22723"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-bracket-alt-20260824T210104_manifest.json",
+      "report_relative_path": "verification/bench-bracket-alt-20260824T210104_report.json"
+    },
+    {
+      "family": "spacer_adapter",
+      "variant": "canonical",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 20.797,
+      "summary": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-spacer-canon-20260824T210125_spacer.step",
+          "size_bytes": 9223,
+          "sha256": "8c6716bcbb16691f462fc425723808f93bb39c1d3ae1acfd77de18b297a86707"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-spacer-canon-20260824T210125_spacer.stl",
+          "size_bytes": 50484,
+          "sha256": "91914d9a506a223f3b82af1fb84740009b00482db20b805e2662ef8c6c9ffab5"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-spacer-canon-20260824T210125_isometric.png",
+          "size_bytes": 34950,
+          "sha256": "3dd58925eabb0962951810a6971fe469d706e1b0bd9566b59006cbb49b0213c5"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-spacer-canon-20260824T210125_front.png",
+          "size_bytes": 7778,
+          "sha256": "fe59e65ef95e224f45347e3c8c664872444812630cd89d91d5d0a86f3527581f"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-spacer-canon-20260824T210125_top.png",
+          "size_bytes": 9893,
+          "sha256": "f414ede714a40f956714f9d8b5570e3ad7e1e3aa856a812993f51c91f98c54f5"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-spacer-canon-20260824T210125_right.png",
+          "size_bytes": 7856,
+          "sha256": "385dd8764cc730f7cf28ecaf65dc482487e20def4a1a6bebaf1cf04cf57dabb9"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-spacer-canon-20260824T210125_manifest.json",
+      "report_relative_path": "verification/bench-spacer-canon-20260824T210125_report.json"
+    },
+    {
+      "family": "spacer_adapter",
+      "variant": "alternate",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 20.968,
+      "summary": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-spacer-alt-20260824T210145_spacer.step",
+          "size_bytes": 9223,
+          "sha256": "bd9f9f84ad28e983c719f6ca6144e71aa938634ff35cc5a1c54309f8703b9b65"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-spacer-alt-20260824T210145_spacer.stl",
+          "size_bytes": 50484,
+          "sha256": "1965cbfe336b59ec2bc15efb2b5481235ee2ff761f35c2a663c40e6001d95f5e"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-spacer-alt-20260824T210145_isometric.png",
+          "size_bytes": 35666,
+          "sha256": "3faab2930a77994cd0a4abb71e5520cf292c2611d239598bec354683210106f4"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-spacer-alt-20260824T210145_front.png",
+          "size_bytes": 7928,
+          "sha256": "fc4a023f1f0c90eb46d1b3ce3b18f3a160df5ae6a9d568efc7e0dbc4bdf0da05"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-spacer-alt-20260824T210145_top.png",
+          "size_bytes": 9729,
+          "sha256": "e4da223641a9899029f4edfeea7bcb3305a2dab1fb72f83ef3a4459c9c2bce61"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-spacer-alt-20260824T210145_right.png",
+          "size_bytes": 7951,
+          "sha256": "8962d5900c3000998ba275b80a6386e49bbe14120efd9016f30381a5aa117482"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-spacer-alt-20260824T210145_manifest.json",
+      "report_relative_path": "verification/bench-spacer-alt-20260824T210145_report.json"
+    },
+    {
+      "family": "mounting_plate",
+      "variant": "canonical",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 21.078,
+      "summary": {
+        "total": 7,
+        "passed": 7,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-plate-canon-20260824T210206_plate.step",
+          "size_bytes": 29858,
+          "sha256": "961ee555de2d2b0c358c2d02f9da9b5c013899246f49518f9e783dbd232c26fa"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-plate-canon-20260824T210206_plate.stl",
+          "size_bytes": 102284,
+          "sha256": "6a6730cf97652c517805db98a588be8211d40e51d96aefbb465db594e6969e79"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-plate-canon-20260824T210206_isometric.png",
+          "size_bytes": 9217,
+          "sha256": "eaab68c55986583691f77d03d02d328999695e350bde798130ec374f5461e62e"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-plate-canon-20260824T210206_front.png",
+          "size_bytes": 2840,
+          "sha256": "1a6198e8ddd3785446fb82937b6fb1adc4b1622e31817378c815ea0fc21a3632"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-plate-canon-20260824T210206_top.png",
+          "size_bytes": 4914,
+          "sha256": "ae83be94ee1ade7ab3f3772d7209f4a535e5df6409e444e88bffd61abf97fa2b"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-plate-canon-20260824T210206_right.png",
+          "size_bytes": 2833,
+          "sha256": "768356f3937f1ae5b9afc955f500e54331aac930a7985262d08b7097947fee6c"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-plate-canon-20260824T210206_manifest.json",
+      "report_relative_path": "verification/bench-plate-canon-20260824T210206_report.json"
+    },
+    {
+      "family": "mounting_plate",
+      "variant": "alternate",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 21.032,
+      "summary": {
+        "total": 7,
+        "passed": 7,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-plate-alt-20260824T210228_plate.step",
+          "size_bytes": 29862,
+          "sha256": "a5d7e90cdea6283aa0e1007e0791abeeda1fc37491469b265d9efe5195320961"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-plate-alt-20260824T210228_plate.stl",
+          "size_bytes": 102284,
+          "sha256": "b5155cdc146760d165433941c605a15ed6c733431e738d99c73d4a9d03f3755d"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-plate-alt-20260824T210228_isometric.png",
+          "size_bytes": 9123,
+          "sha256": "ff590e407e7dfbd1673a08197abaf3f3c8e5c314f4ec4af711ddfe5279ed4889"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-plate-alt-20260824T210228_front.png",
+          "size_bytes": 2841,
+          "sha256": "7f737b18f0fbd2461ba70974b5a699892b742fbea6aa31c4f353e43e737c807c"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-plate-alt-20260824T210228_top.png",
+          "size_bytes": 4999,
+          "sha256": "ea9bd47df0cdc18ff6366b55bf721a950f3154c5e681f29cf5efbf5cae0b667a"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-plate-alt-20260824T210228_right.png",
+          "size_bytes": 2839,
+          "sha256": "d430965bc75a3016a997edd984aec84e9feed09a6f0da0574276a9b7590eb8fe"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-plate-alt-20260824T210228_manifest.json",
+      "report_relative_path": "verification/bench-plate-alt-20260824T210228_report.json"
+    },
+    {
+      "family": "flange",
+      "variant": "canonical",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 21.125,
+      "summary": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-flange-canon-20260824T210249_flange.step",
+          "size_bytes": 24043,
+          "sha256": "5f1aa6fc4383eaab58df7bfa321f4f6455eb59b2d4f74468b1a63faeb3238149"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-flange-canon-20260824T210249_flange.stl",
+          "size_bytes": 152084,
+          "sha256": "a78fdd6f5d93261c4a60257064e82a5ddcdf5051d3719f8227c0bc1d70233511"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-flange-canon-20260824T210249_isometric.png",
+          "size_bytes": 21501,
+          "sha256": "e9eb68f89c032a543c456b606124d17658832eb00630dc12f4293540b03117bb"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-flange-canon-20260824T210249_front.png",
+          "size_bytes": 6575,
+          "sha256": "0125e0e10a91a5018e20fe9820ca847c2b0a5379c476355ecd26d481c9152963"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-flange-canon-20260824T210249_top.png",
+          "size_bytes": 12472,
+          "sha256": "cb99b9c7e20b4ba5167d349b5f0ebeb0d67ef486637151d439439ea2ef4cc9cb"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-flange-canon-20260824T210249_right.png",
+          "size_bytes": 5918,
+          "sha256": "b6155828123c22330e9d04a584b84fc8af4097f3ba6e24d8cd037807abb3c08e"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-flange-canon-20260824T210249_manifest.json",
+      "report_relative_path": "verification/bench-flange-canon-20260824T210249_report.json"
+    },
+    {
+      "family": "flange",
+      "variant": "alternate",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 21.203,
+      "summary": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-flange-alt-20260824T210310_flange.step",
+          "size_bytes": 31516,
+          "sha256": "3eb7e01233891bcbb55e50d51ca7f1adaaa2dc0213aacaed3faa22ce42d16d00"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-flange-alt-20260824T210310_flange.stl",
+          "size_bytes": 202884,
+          "sha256": "786ba426d65d272d4534fe5095f53e5461b83bd8b97e74424e6d3248bd11a3ee"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-flange-alt-20260824T210310_isometric.png",
+          "size_bytes": 18609,
+          "sha256": "dfa6b68e4e66018414cc3ed75bcc97de125715acc413144a70599e22eb19089d"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-flange-alt-20260824T210310_front.png",
+          "size_bytes": 6155,
+          "sha256": "025111c1533bce6109354639ab293caad5fa48732de20146f2b5f190e0ead60b"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-flange-alt-20260824T210310_top.png",
+          "size_bytes": 11555,
+          "sha256": "04f26d743fc8c5de2618994ab6d9c3b00e321121e52bb55aeee95f87e9278dc1"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-flange-alt-20260824T210310_right.png",
+          "size_bytes": 5627,
+          "sha256": "0f1ce60a1ed0e9b8b1079d0bcbc64d478ffe2fb76a0ed83ca4ab4ffd8073c004"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-flange-alt-20260824T210310_manifest.json",
+      "report_relative_path": "verification/bench-flange-alt-20260824T210310_report.json"
+    },
+    {
+      "family": "pulley",
+      "variant": "canonical",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 20.922,
+      "summary": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-pulley-canon-20260824T210331_pulley.step",
+          "size_bytes": 16969,
+          "sha256": "f2d3e4bdac159890860b6d7bb3455a4698dd85e5b3bc58a12f925fa274c3c676"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-pulley-canon-20260824T210331_pulley.stl",
+          "size_bytes": 100884,
+          "sha256": "e1bc8fe8de0113f1046dbce9616839e803262e4b582b70e392b0b3b99e3aab33"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-pulley-canon-20260824T210331_isometric.png",
+          "size_bytes": 25462,
+          "sha256": "1021157fc674ac7c8b8e19d746df11b43b43b2f555f937eb87b97cd131380505"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-pulley-canon-20260824T210331_front.png",
+          "size_bytes": 13217,
+          "sha256": "b4e5412606cd53e9b5ac03b304bbdf975ad022b5d136bc9c855ddade6cd475bd"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-pulley-canon-20260824T210331_top.png",
+          "size_bytes": 8432,
+          "sha256": "da32d249f065379e0d5785d255fe1a939d9305a5942c45b7e3fcebfaf9999902"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-pulley-canon-20260824T210331_right.png",
+          "size_bytes": 13171,
+          "sha256": "eb41ebb67a5323617d9169216d32f990f9e14d6000c881225f9057235379a279"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-pulley-canon-20260824T210331_manifest.json",
+      "report_relative_path": "verification/bench-pulley-canon-20260824T210331_report.json"
+    },
+    {
+      "family": "pulley",
+      "variant": "alternate",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 20.953,
+      "summary": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-pulley-alt-20260824T210352_pulley.step",
+          "size_bytes": 16969,
+          "sha256": "2b16211ebbf5070979392fc0095bf50fb8bf5a066d714faf7674fcb6cdb9fb70"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-pulley-alt-20260824T210352_pulley.stl",
+          "size_bytes": 100884,
+          "sha256": "74eda4602ac347eaed69b58bc0480c1603345760ffa82a58a36719a267a32826"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-pulley-alt-20260824T210352_isometric.png",
+          "size_bytes": 24591,
+          "sha256": "921149f5c7654d67f27fdde4d1c35a269ad8279d5c59d6da26003c831c3d5d86"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-pulley-alt-20260824T210352_front.png",
+          "size_bytes": 12725,
+          "sha256": "f1f019221995a8370bb7cd7967365c40ed854ad0837584eeb4003dff87220a1a"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-pulley-alt-20260824T210352_top.png",
+          "size_bytes": 8410,
+          "sha256": "61fb376dc41023d1dbb89e12e2861705ecfa3485b65f9871d50095c41908c4f3"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-pulley-alt-20260824T210352_right.png",
+          "size_bytes": 12389,
+          "sha256": "f50a0cef3c86a0645ec509695581dc2e1388ae03fa55078c2fd31333b37e1829"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-pulley-alt-20260824T210352_manifest.json",
+      "report_relative_path": "verification/bench-pulley-alt-20260824T210352_report.json"
+    },
+    {
+      "family": "device_stand",
+      "variant": "canonical",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 20.844,
+      "summary": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-stand-canon-20260824T210413_stand.step",
+          "size_bytes": 35786,
+          "sha256": "5c11e0df7456f9371b6b9007e4be04e5d1537f6b05946f89e9c637740b756f80"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-stand-canon-20260824T210413_stand.stl",
+          "size_bytes": 1884,
+          "sha256": "944fdd307226b851f9175a3e6daa7fcc3148c8c6919313cdb63626f15695c81d"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-stand-canon-20260824T210413_isometric.png",
+          "size_bytes": 7419,
+          "sha256": "f7a2db6139dcd321466c41ee0ddf4eee752512b5175632ab5cf724db85f6d0e1"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-stand-canon-20260824T210413_front.png",
+          "size_bytes": 3485,
+          "sha256": "531552fa7c6dee10bf10af2276972f02c1edd98216a1e812cde31ec084d3e70a"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-stand-canon-20260824T210413_top.png",
+          "size_bytes": 3574,
+          "sha256": "b2a1ce9e51ffd06368087c78b9a714826cac6892e464dbb120b73a58bd46ba0d"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-stand-canon-20260824T210413_right.png",
+          "size_bytes": 2987,
+          "sha256": "6a2b22dc761a35f83f0b579558b31959759f7ee44d3a6819c40042189a2f1800"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-stand-canon-20260824T210413_manifest.json",
+      "report_relative_path": "verification/bench-stand-canon-20260824T210413_report.json"
+    },
+    {
+      "family": "device_stand",
+      "variant": "alternate",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 20.812,
+      "summary": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-stand-alt-20260824T210434_stand.step",
+          "size_bytes": 35797,
+          "sha256": "05950f681af3acc6d780d3dd0e839a4d766f3066a1881ef1b39f62cd8b520e78"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-stand-alt-20260824T210434_stand.stl",
+          "size_bytes": 1884,
+          "sha256": "b2c8b51bd145fe22b8dda148fa6c23f6908881c312df3b5b474154e2a6e33a39"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-stand-alt-20260824T210434_isometric.png",
+          "size_bytes": 7161,
+          "sha256": "71c4a6f11dc7d9d0191c14d450b55d3ad64865d2cf8c7461b913f7c098871925"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-stand-alt-20260824T210434_front.png",
+          "size_bytes": 3290,
+          "sha256": "3389a510b684f8ac71a9eec7225d3bf5d92e8e79146c6e5a7a2b9c50ce5522e5"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-stand-alt-20260824T210434_top.png",
+          "size_bytes": 3512,
+          "sha256": "3b974dc5ba8455fc406436c881402e09f7d1b550427835981556fa83896be9ee"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-stand-alt-20260824T210434_right.png",
+          "size_bytes": 2957,
+          "sha256": "b408d9e20bd78cb132bc9623c0038a314ec110d74a5bcb7b500a17df78693270"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-stand-alt-20260824T210434_manifest.json",
+      "report_relative_path": "verification/bench-stand-alt-20260824T210434_report.json"
+    },
+    {
+      "family": "electronics_enclosure",
+      "variant": "canonical",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 20.875,
+      "summary": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-enclosure-canon-20260824T210454_enclosure_body.step",
+          "size_bytes": 29823,
+          "sha256": "6bbbf117ce52689d6458f8a1400f3b8eeede7568ad69e66c7001f790afd12774"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-enclosure-canon-20260824T210454_enclosure_body.stl",
+          "size_bytes": 1484,
+          "sha256": "bf4460836e500358405e2f140ef5501b717d5319ac6e2ab0e7b97d694d3886ac"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-enclosure-canon-20260824T210454_isometric.png",
+          "size_bytes": 6606,
+          "sha256": "ce8a916ad1be32b70ae4ae536d5753731493b61dbdb0016ad2636ae62298506a"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-enclosure-canon-20260824T210454_front.png",
+          "size_bytes": 2838,
+          "sha256": "9e3aca65c4ca7ec345b550006cbf3cfe7f84970021b9e14dae4fdd3537285594"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-enclosure-canon-20260824T210454_top.png",
+          "size_bytes": 2930,
+          "sha256": "2f4b072400f5331eb94d88e5cbe2ec74bb0785281f2096447bd346baaa6c8dea"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-enclosure-canon-20260824T210454_right.png",
+          "size_bytes": 2844,
+          "sha256": "80677d3557e049d9a8f51f9a39ba7ffe6cf52d4ee37dab098952db87674cfd1c"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-enclosure-canon-20260824T210454_manifest.json",
+      "report_relative_path": "verification/bench-enclosure-canon-20260824T210454_report.json"
+    },
+    {
+      "family": "electronics_enclosure",
+      "variant": "alternate",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 20.734,
+      "summary": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-enclosure-alt-20260824T210515_enclosure_body.step",
+          "size_bytes": 29827,
+          "sha256": "3fd11005d60bc48700790948edfb7f71826743b03093dae0d0b55c3f04b4480c"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-enclosure-alt-20260824T210515_enclosure_body.stl",
+          "size_bytes": 1484,
+          "sha256": "1ae32d698c06966fc7b67b4d81da8ff8af8845e5f8cf577bb1be9bb902e1697c"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-enclosure-alt-20260824T210515_isometric.png",
+          "size_bytes": 6709,
+          "sha256": "161cc53183dbb818aa10f0e2781bcf00fd44291b0adcbe67ab9f3e97ff9de6f1"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-enclosure-alt-20260824T210515_front.png",
+          "size_bytes": 2839,
+          "sha256": "9b82c3cb1c4fce06c65241263f7de6fa3f4ac66782a52c152b03cf84438f191a"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-enclosure-alt-20260824T210515_top.png",
+          "size_bytes": 2986,
+          "sha256": "9d746618aadc1a3e04809dc1b874f7c8f6581eab94105a5413a914a89e8f50af"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-enclosure-alt-20260824T210515_right.png",
+          "size_bytes": 2829,
+          "sha256": "46ba2eacaf76507a402ea6ed2cc0c058b70290cd0b577c4476f23f33c6201dcf"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-enclosure-alt-20260824T210515_manifest.json",
+      "report_relative_path": "verification/bench-enclosure-alt-20260824T210515_report.json"
+    },
+    {
+      "family": "phone_case",
+      "variant": "canonical",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 20.782,
+      "summary": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-phone-case-canon-20260824T210536_case_body.step",
+          "size_bytes": 44576,
+          "sha256": "0da60a4541897839166ab02e2a0a431f7be8d008cf14b5ea4aac3b203e80e340"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-phone-case-canon-20260824T210536_case_body.stl",
+          "size_bytes": 2484,
+          "sha256": "acb154788c9e67a702e6311ed049ca66d9a514c510e9541d656c67b13551bc26"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-phone-case-canon-20260824T210536_isometric.png",
+          "size_bytes": 6400,
+          "sha256": "68987b27c305a1aaa825f0355c004f1a01c8da49bf1d89c9f0eb32bc73fa3dc3"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-phone-case-canon-20260824T210536_front.png",
+          "size_bytes": 2839,
+          "sha256": "6b9e95aa56e56f3046b3fbd58acce6efc81278ef0f248f6ad3cdacc6441aac0f"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-phone-case-canon-20260824T210536_top.png",
+          "size_bytes": 3079,
+          "sha256": "2da5ed31dfd81a90949d97a7c2c8ac14c8d31f0c3d9656789cf6512168504802"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-phone-case-canon-20260824T210536_right.png",
+          "size_bytes": 2829,
+          "sha256": "600775d1099bfd149d3d3ee5a9b9330a79a4f185865f6202abb10636c0bc7d1d"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-phone-case-canon-20260824T210536_manifest.json",
+      "report_relative_path": "verification/bench-phone-case-canon-20260824T210536_report.json"
+    },
+    {
+      "family": "phone_case",
+      "variant": "alternate",
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "generation_seconds": 20.937,
+      "summary": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "artifacts": [
+        {
+          "kind": "step",
+          "relative_path": "artifacts/bench-phone-case-alt-20260824T210557_case_body.step",
+          "size_bytes": 44625,
+          "sha256": "892c6954994387f31f786e6236dfe28d7030ec4f303e368e1a74e0ea0876c206"
+        },
+        {
+          "kind": "stl",
+          "relative_path": "artifacts/bench-phone-case-alt-20260824T210557_case_body.stl",
+          "size_bytes": 2484,
+          "sha256": "36034a0b6eec2d07440641caf2385a8b6a8e0e5160572c520ee4bd6904bef44f"
+        }
+      ],
+      "previews": [
+        {
+          "view": "isometric",
+          "format": "png",
+          "relative_path": "previews/bench-phone-case-alt-20260824T210557_isometric.png",
+          "size_bytes": 6634,
+          "sha256": "056d5e7e4ddc8d7f377c5dd6bd30c16c0fdc2216442b0271873ad25c1e4e166b"
+        },
+        {
+          "view": "front",
+          "format": "png",
+          "relative_path": "previews/bench-phone-case-alt-20260824T210557_front.png",
+          "size_bytes": 2842,
+          "sha256": "26f1d857bd36ed258ced06a7ccb0248fa12c0ab2a5e13bf68ccb94118314ec53"
+        },
+        {
+          "view": "top",
+          "format": "png",
+          "relative_path": "previews/bench-phone-case-alt-20260824T210557_top.png",
+          "size_bytes": 3049,
+          "sha256": "c8141c888aaa60585b1c786375ccc3a911e8a41df8f3e1ff7e1716ab17cd66f0"
+        },
+        {
+          "view": "right",
+          "format": "png",
+          "relative_path": "previews/bench-phone-case-alt-20260824T210557_right.png",
+          "size_bytes": 2840,
+          "sha256": "c7e4f2f6bf453d731edb745414e39a60aa1b13e6a81d9f6322e658522398004f"
+        }
+      ],
+      "manifest_relative_path": "manifests/bench-phone-case-alt-20260824T210557_manifest.json",
+      "report_relative_path": "verification/bench-phone-case-alt-20260824T210557_report.json"
+    }
+  ],
+  "startup_seconds": 0.89,
+  "warmup_seconds": 3.188,
+  "build123d_version": "0.11.1",
+  "ocp_version": "7.9.3.1.1",
+  "sidecar_alive_after_runs": true,
+  "close_seconds": 0.891,
+  "process_gone_after_close": true
+}

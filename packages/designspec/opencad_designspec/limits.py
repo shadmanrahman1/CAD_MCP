@@ -29,10 +29,13 @@ FAMILIES: frozenset[str] = frozenset(
         "bracket",
         "mounting_plate",
         "spacer",
+        "adapter",
+        "spacer_adapter",
         "phone_case",
         "enclosure",
+        "electronics_enclosure",
+        "device_stand",
         "flange",
-        "adapter",
         "pulley",
     }
 )
@@ -48,5 +51,6 @@ COMPONENT_KINDS: frozenset[str] = frozenset(
         "hole_pattern",
         "ring_flange",
         "boss",
+        "adapter",
     }
 )

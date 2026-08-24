@@ -150,6 +150,7 @@ class BoundingBoxAssertion:
     length_mm: float
     width_mm: float
     height_mm: float
+    target_component: str | None = None
     assertion: str = "bounding_box"
 
     @classmethod
@@ -157,24 +158,124 @@ class BoundingBoxAssertion:
         mapping = ensure_mapping(payload, "BoundingBoxAssertion")
         reject_unknown_fields(
             mapping,
-            {"assertion", "length_mm", "width_mm", "height_mm"},
+            {
+                "assertion",
+                "length_mm",
+                "width_mm",
+                "height_mm",
+                "target_component",
+            },
             "BoundingBoxAssertion",
         )
         if require_string(mapping, "assertion") != "bounding_box":
             raise ProtocolValidationError("assertion discriminator is invalid")
+        target_component: str | None = None
+        if "target_component" in mapping and mapping.get("target_component") is not None:
+            candidate = require_string(
+                mapping, "target_component", max_length=MAX_PARAMETER_NAME_LENGTH
+            )
+            if COMPONENT_ID.fullmatch(candidate) is None:
+                raise ProtocolValidationError(
+                    f"bounding_box target component is invalid: {candidate!r}"
+                )
+            target_component = candidate
         return cls(
             length_mm=_require_positive_mm(mapping.get("length_mm"), "length_mm"),
             width_mm=_require_positive_mm(mapping.get("width_mm"), "width_mm"),
             height_mm=_require_positive_mm(mapping.get("height_mm"), "height_mm"),
+            target_component=target_component,
         )
 
     def model_dump(self) -> dict[str, Any]:
-        return {
+        payload = {
             "assertion": self.assertion,
             "length_mm": self.length_mm,
             "width_mm": self.width_mm,
             "height_mm": self.height_mm,
         }
+        if self.target_component is not None:
+            payload["target_component"] = self.target_component
+        return payload
+
+
+@dataclass(frozen=True)
+class CylindricalDiameterPresentAssertion:
+    target_component: str
+    diameter_mm: float
+    minimum_count: int
+    assertion: str = "cylindrical_diameter_present"
+
+    @classmethod
+    def model_validate(cls, payload: Any) -> CylindricalDiameterPresentAssertion:
+        mapping = ensure_mapping(payload, "CylindricalDiameterPresentAssertion")
+        reject_unknown_fields(
+            mapping,
+            {"assertion", "target_component", "diameter_mm", "minimum_count"},
+            "CylindricalDiameterPresentAssertion",
+        )
+        if require_string(mapping, "assertion") != "cylindrical_diameter_present":
+            raise ProtocolValidationError("assertion discriminator is invalid")
+        target = require_string(mapping, "target_component", max_length=MAX_PARAMETER_NAME_LENGTH)
+        if COMPONENT_ID.fullmatch(target) is None:
+            raise ProtocolValidationError(f"cylinder target component is invalid: {target!r}")
+        count = mapping.get("minimum_count")
+        if type(count) is not int or isinstance(count, bool) or not 1 <= count <= 64:
+            raise ProtocolValidationError("cylindrical minimum_count is invalid")
+        return cls(
+            target_component=target,
+            diameter_mm=_require_positive_mm(mapping.get("diameter_mm"), "diameter_mm"),
+            minimum_count=count,
+        )
+
+    def model_dump(self) -> dict[str, Any]:
+        return {
+            "assertion": self.assertion,
+            "target_component": self.target_component,
+            "diameter_mm": self.diameter_mm,
+            "minimum_count": self.minimum_count,
+        }
+
+
+@dataclass(frozen=True)
+class HoleCenterRadiusAssertion:
+    target_component: str
+    radius_mm: float
+    minimum_radius_mm: float | None = None
+    assertion: str = "hole_center_radius"
+
+    @classmethod
+    def model_validate(cls, payload: Any) -> HoleCenterRadiusAssertion:
+        mapping = ensure_mapping(payload, "HoleCenterRadiusAssertion")
+        reject_unknown_fields(
+            mapping,
+            {"assertion", "target_component", "radius_mm", "minimum_radius_mm"},
+            "HoleCenterRadiusAssertion",
+        )
+        if require_string(mapping, "assertion") != "hole_center_radius":
+            raise ProtocolValidationError("assertion discriminator is invalid")
+        target = require_string(mapping, "target_component", max_length=MAX_PARAMETER_NAME_LENGTH)
+        if COMPONENT_ID.fullmatch(target) is None:
+            raise ProtocolValidationError(f"radius target component is invalid: {target!r}")
+        minimum_radius: float | None = None
+        if mapping.get("minimum_radius_mm") is not None:
+            minimum_radius = _require_positive_mm(
+                mapping.get("minimum_radius_mm"), "minimum_radius_mm"
+            )
+        return cls(
+            target_component=target,
+            radius_mm=_require_positive_mm(mapping.get("radius_mm"), "radius_mm"),
+            minimum_radius_mm=minimum_radius,
+        )
+
+    def model_dump(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "assertion": self.assertion,
+            "target_component": self.target_component,
+            "radius_mm": self.radius_mm,
+        }
+        if self.minimum_radius_mm is not None:
+            payload["minimum_radius_mm"] = self.minimum_radius_mm
+        return payload
 
 
 @dataclass(frozen=True)
@@ -285,6 +386,8 @@ Assertion = (
     | HoleSpacingAssertion
     | WallThicknessAssertion
     | ComponentCountAssertion
+    | CylindricalDiameterPresentAssertion
+    | HoleCenterRadiusAssertion
 )
 
 _ASSERTION_TYPES: Mapping[str, type] = {
@@ -294,6 +397,8 @@ _ASSERTION_TYPES: Mapping[str, type] = {
     "hole_spacing": HoleSpacingAssertion,
     "wall_thickness": WallThicknessAssertion,
     "component_count": ComponentCountAssertion,
+    "cylindrical_diameter_present": CylindricalDiameterPresentAssertion,
+    "hole_center_radius": HoleCenterRadiusAssertion,
 }
 
 

@@ -25,6 +25,30 @@ for _name in {targets!r}:
         "size": [float(_bb.size.X), float(_bb.size.Y), float(_bb.size.Z)],
         "volume": float(_shape.volume),
     }}
+for _name in {targets!r}:
+    _shape = _cadforge_parts[_name]
+    try:
+        from build123d import GeomType as _cadforge_geom_type
+
+        _cyl = {{}}
+        for _f in _shape.faces().filter_by(_cadforge_geom_type.CYLINDER):
+            try:
+                _r = float(_f.radius)
+            except Exception:
+                continue
+            if _r <= 0.0:
+                continue
+            _key = repr(_r)
+            if _key in _cyl:
+                _cyl[_key][1] += 1
+            else:
+                _cyl[_key] = [_r, 1]
+        _out["parts"][_name]["cylinders"] = [
+            {{"radius_mm": _v[0], "face_count": _v[1]}}
+            for _k, _v in sorted(_cyl.items(), key=lambda _kv: _kv[1][0])
+        ][:32]
+    except Exception:
+        pass
 try:
     for _h in find_holes(_cadforge_parts[{hole_target!r}]):
         _loc = _h.location
@@ -320,6 +344,23 @@ class Build123dMcpBackend:
                     "a hole observation record was malformed",
                 ) from exc
         valid, note = self.validate_part(hole_target)
+        from opencad_generation.observations import CylinderCensusEntry
+
+        cylinders: dict[str, Any] = {}
+        for name, part in payload["parts"].items():
+            entries = part.get("cylinders")
+            if not isinstance(entries, list):
+                continue
+            parsed: list[Any] = []
+            for item in entries:
+                try:
+                    parsed.append(CylinderCensusEntry.from_payload(item))
+                except (KeyError, TypeError, ValueError) as exc:
+                    raise GenerationError(
+                        GenerationErrorCode.MEASUREMENT_PARSE_FAILED,
+                        f"cylinder census for {name!r} was malformed",
+                    ) from exc
+            cylinders[name] = tuple(parsed)
         return GeometryObservations(
             bounding_boxes=bounding,
             volumes=volumes,
@@ -328,6 +369,7 @@ class Build123dMcpBackend:
             backend_valid=valid,
             validity_note=note,
             holes_error=bool(payload.get("holes_error")),
+            cylinders=cylinders,
         )
 
     def render(
@@ -434,9 +476,10 @@ class Build123dMcpBackend:
             if isinstance(measured_volume, int | float) and not isinstance(measured_volume, bool):
                 volumes[name] = float(measured_volume)
         if len(present) != len(expected):
+            missing = sorted(set(expected) - set(present))
             raise GenerationError(
                 GenerationErrorCode.ARTIFACT_MISSING,
-                "expected generated parts are absent from the session census",
+                f"expected generated parts absent from session census: {', '.join(missing)}",
             )
         return tuple(present), measurements, volumes
 

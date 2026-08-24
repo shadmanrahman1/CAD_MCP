@@ -89,6 +89,10 @@ def _evaluate(planned: Any, observations: GeometryObservations) -> AssertionResu
         return _evaluate_hole_spacing(planned, observations)
     if kind == "component_count_prefix":
         return _evaluate_component_count(planned, observations)
+    if kind == "cylinder_diameter_present":
+        return _evaluate_cylinder_diameter(planned, observations)
+    if kind == "hole_center_radius":
+        return _evaluate_hole_center_radius(planned, observations)
     return _not_evaluable(planned, f"unsupported assertion kind: {kind}")
 
 
@@ -181,6 +185,76 @@ def _evaluate_component_count(planned: Any, observations: GeometryObservations) 
         tolerance=DISCRETE_EXACT.model_dump(),
         absolute_error=None if passed else float(abs(count - planned.expected["count"])),
         evidence_source="registry_targets_census",
+    )
+
+
+def _evaluate_cylinder_diameter(
+    planned: Any, observations: GeometryObservations
+) -> AssertionResult:
+    census = observations.cylinders.get(planned.target)
+    if census is None:
+        return _not_evaluable(planned, f"no cylinder census exists for target {planned.target!r}")
+    expected_diameter = planned.expected["diameter_mm"]
+    minimum_count = planned.expected["minimum_count"]
+    matching = [
+        entry
+        for entry in census
+        if KERNEL_CONSTRUCTED_DIMENSION.deviation(entry.radius_mm * 2.0, expected_diameter)
+        <= KERNEL_CONSTRUCTED_DIMENSION.value_mm
+    ]
+    total_faces = sum(entry.face_count for entry in matching)
+    passed = total_faces >= minimum_count
+    return AssertionResult(
+        assertion_id=planned.assertion_id,
+        kind=planned.kind,
+        target=planned.target,
+        status="pass" if passed else "fail",
+        expected=dict(planned.expected),
+        actual={
+            "matching_face_count": total_faces,
+            "cylinders": [{"radius_mm": e.radius_mm, "face_count": e.face_count} for e in census],
+        },
+        tolerance=KERNEL_CONSTRUCTED_DIMENSION.model_dump(),
+        absolute_error=(0.0 if passed else float(max(0.0, minimum_count - total_faces))),
+        evidence_source="kernel_cylinder_face_census",
+    )
+
+
+def _evaluate_hole_center_radius(
+    planned: Any, observations: GeometryObservations
+) -> AssertionResult:
+    holes = [hole for hole in observations.holes if hole.part == planned.target]
+    minimum_radius = planned.expected.get("minimum_radius_mm")
+    if minimum_radius is not None:
+        holes = [
+            hole
+            for hole in holes
+            if math.sqrt(hole.center_x_mm**2 + hole.center_y_mm**2) >= minimum_radius
+        ]
+    if not holes:
+        return _not_evaluable(planned, "no holes were detected in the asserted target")
+    deviations = [
+        KERNEL_CONSTRUCTED_DIMENSION.deviation(
+            math.sqrt(hole.center_x_mm**2 + hole.center_y_mm**2),
+            planned.expected["radius_mm"],
+        )
+        for hole in holes
+    ]
+    worst = max(deviations)
+    passed = worst <= KERNEL_CONSTRUCTED_DIMENSION.value_mm
+    return AssertionResult(
+        assertion_id=planned.assertion_id,
+        kind=planned.kind,
+        target=planned.target,
+        status="pass" if passed else "fail",
+        expected=dict(planned.expected),
+        actual={
+            "center_radii_mm": [round(d + 0.0, 9) for d in deviations],
+            "hole_count": len(holes),
+        },
+        tolerance=KERNEL_CONSTRUCTED_DIMENSION.model_dump(),
+        absolute_error=worst,
+        evidence_source="find_holes_center_radial_distance",
     )
 
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 
@@ -65,6 +65,16 @@ class HoleObservation:
 
 
 @dataclass(frozen=True)
+class CylinderCensusEntry:
+    radius_mm: float
+    face_count: int
+
+    @classmethod
+    def from_payload(cls, payload: Any) -> CylinderCensusEntry:
+        return cls(radius_mm=_clean(payload["radius_mm"]), face_count=int(payload["face_count"]))
+
+
+@dataclass(frozen=True)
 class GeometryObservations:
     """One immutable observation pass over one generated artifact set."""
 
@@ -75,3 +85,4 @@ class GeometryObservations:
     backend_valid: bool
     validity_note: str
     holes_error: bool = False
+    cylinders: dict[str, tuple[CylinderCensusEntry, ...]] = field(default_factory=dict)

@@ -9,7 +9,7 @@ from opencad_designspec.spec import DesignSpec
 from opencad_generation.errors import GenerationError, GenerationErrorCode
 from opencad_generation.recipes import Recipe, register
 
-RECIPE_ID = "bracket-v0.1"
+RECIPE_ID = "bracket/0.1"
 
 _PARAMETER_NAMES = (
     "length",
@@ -89,7 +89,13 @@ def _infeasible(reason: str) -> GenerationError:
 register(
     Recipe(
         recipe_id=RECIPE_ID,
-        families=frozenset({"bracket", "mounting_plate"}),
+        families=frozenset({"bracket"}),
         build_source=build_source,
+        assembly_target="bracket",
+        parts=("bracket",),
+        volume_of=expected_volume,
+        version="0.1",
+        description="Two-hole mounting bracket benchmark plate.",
+        license="MIT",
     )
 )

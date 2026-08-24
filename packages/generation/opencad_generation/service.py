@@ -86,12 +86,6 @@ class GenerationService:
         self._state_lock = threading.Lock()
         self._current_workspace_root: Path | None = None
         self._preview_warnings: tuple[str, ...] = ()
-        from opencad_generation.recipes import bracket as _bracket_recipe
-
-        assert _bracket_recipe.RECIPE_ID
-        from opencad_generation.recipes import table as _table_recipe
-
-        assert _table_recipe.RECIPE_ID
 
     def ensure_started(self) -> None:
         if not self._backend.health():
@@ -154,7 +148,7 @@ class GenerationService:
                 else (proposal.replacement_source if proposal is not None else "")
             )
             attempt_id = new_attempt_id()
-            run_name = _timestamped_run_name(root, spec.design_id, _assembly_target(recipe))
+            run_name = _timestamped_run_name(root, spec.design_id, recipe.assembly_target)
             try:
                 result = self._generate_from_source(
                     spec=spec,
@@ -435,14 +429,14 @@ class GenerationService:
         root = prepare_workspace(workspace_root)
         self._current_workspace_root = root
         attempt_id = attempt_id or new_attempt_id()
-        run_name = run_hint or _timestamped_run_name(root, spec.design_id, _assembly_target(recipe))
+        run_name = run_hint or _timestamped_run_name(root, spec.design_id, recipe.assembly_target)
 
         source_relative = f"source/{run_name}_source.py"
         source_path = resolve_artifact_path(root, source_relative)
         source_path.parent.mkdir(parents=True, exist_ok=True)
         source_path.write_bytes(source_text.encode("utf-8"))
 
-        assembly_target = _assembly_target(recipe)
+        assembly_target = recipe.assembly_target
         step_relative = f"artifacts/{run_name}_{assembly_target}.step"
         stl_relative = f"artifacts/{run_name}_{assembly_target}.stl"
         step_absolute = resolve_artifact_path(root, step_relative)
@@ -455,14 +449,14 @@ class GenerationService:
 
         self._backend.generate_parts(
             source_text,
-            _expected_parts(recipe),
+            recipe.parts,
             (
                 (assembly_target, step_absolute, "step"),
                 (assembly_target, stl_absolute, "stl"),
             ),
             validation_target=assembly_target,
         )
-        observation_targets = tuple(dict.fromkeys((*_expected_parts(recipe), assembly_target)))
+        observation_targets = tuple(dict.fromkeys((*recipe.parts, assembly_target)))
         try:
             observations: GeometryObservations = self._backend.observe(
                 observation_targets, hole_target=assembly_target
@@ -483,7 +477,9 @@ class GenerationService:
         from opencad_generation.evaluator import evaluate_plan
         from opencad_generation.report import build_report, serialize_report
 
-        benchmark = _volume_benchmark_for(recipe, resolved, assembly_target)
+        benchmark = (
+            (assembly_target, recipe.volume_of(resolved)) if recipe.volume_of is not None else None
+        )
         results = evaluate_plan(
             plan,
             observations,
@@ -613,36 +609,6 @@ def _volume_tolerance() -> float:
     from opencad_generation.tolerance import VOLUME_RELATIVE_TOLERANCE
 
     return VOLUME_RELATIVE_TOLERANCE
-
-
-def _assembly_target(recipe: Recipe) -> str:
-    if recipe.recipe_id == "table-v0.1":
-        return "table"
-    return _expected_parts(recipe)[-1]
-
-
-def _expected_parts(recipe: Recipe) -> tuple[str, ...]:
-    if recipe.recipe_id == "table-v0.1":
-        from opencad_generation.recipes.table import expected_parts
-
-        return expected_parts()
-    from opencad_generation.recipes.bracket import expected_parts
-
-    return expected_parts()
-
-
-def _volume_benchmark_for(
-    recipe: Recipe, values: dict[str, float], target: str
-) -> tuple[str, float] | None:
-    if recipe.recipe_id == "table-v0.1":
-        from opencad_generation.recipes.table import expected_volume
-
-        return (target, expected_volume(values))
-    if recipe.recipe_id == "bracket-v0.1":
-        from opencad_generation.recipes.bracket import expected_volume
-
-        return (target, expected_volume(values))
-    return None
 
 
 def _timestamped_run_name(root: Path, design_id: str, assembly_target: str) -> str:
