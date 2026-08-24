@@ -12,6 +12,7 @@ def test_sdist_has_an_exact_runtime_source_allowlist() -> None:
     assert includes == [
         "/apps/mcp_server/opencad_mcp",
         "/packages/designspec/opencad_designspec",
+        "/packages/generation/opencad_generation",
         "/packages/freecad_adapter/opencad_freecad_adapter",
         "/packages/protocol/opencad_protocol",
         "/LICENSE",

@@ -1,0 +1,310 @@
+"""CADForge generation backend boundary and the pinned build123d-mcp adapter."""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Protocol
+
+from opencad_generation.errors import GenerationError, GenerationErrorCode
+from opencad_generation.sidecar import SidecarConfig, SidecarProcessController
+
+UPSTREAM_PIN = "af2abe9a11831bb37fba5bb99577d7435f7194f3"
+BACKEND_NAME = "build123d-mcp"
+WARMUP_SOURCE = "from build123d import *\nresult = 'cadforge-warm'"
+
+_BUILD123D_VERSION = re.compile(r"build123d[\"'= :]+([0-9][0-9A-Za-z.\-]*)")
+
+
+class GenerationBackend(Protocol):
+    """CADForge-owned generation boundary; no upstream concepts leak through."""
+
+    def start(self) -> None: ...
+
+    def warmup(self) -> None: ...
+
+    def health(self) -> bool: ...
+
+    def close(self) -> None: ...
+
+
+@dataclass(frozen=True)
+class BackendVersions:
+    backend_name: str
+    upstream_pin: str
+    build123d_version: str
+    ocp_version: str
+
+
+@dataclass(frozen=True)
+class BackendGeneration:
+    part_names: tuple[str, ...]
+    measurements_by_part: dict[str, dict[str, float]]
+    volume_by_part: dict[str, float]
+    backend_valid: bool
+    validation_summary: str
+    gate_depth_note: str
+
+
+def classify_tool_failure(text: str) -> GenerationError:
+    lowered = text.strip().lower()
+    if "securityerror" in lowered:
+        return GenerationError(
+            GenerationErrorCode.SOURCE_SECURITY_REFUSAL,
+            "generated source was refused by the execution sandbox",
+        )
+    if "syntaxerror" in lowered:
+        return GenerationError(
+            GenerationErrorCode.SOURCE_SYNTAX, "generated source failed to parse"
+        )
+    return GenerationError(
+        GenerationErrorCode.SOURCE_EXECUTION_FAILED,
+        "generated source did not execute successfully",
+    )
+
+
+def _embedded_json(text: str) -> dict[str, Any]:
+    decoder = json.JSONDecoder()
+    for index, character in enumerate(text):
+        if character == "{":
+            try:
+                parsed, _ = decoder.raw_decode(text[index:])
+            except json.JSONDecodeError:
+                continue
+            if isinstance(parsed, dict):
+                return parsed
+    raise GenerationError(
+        GenerationErrorCode.MEASUREMENT_PARSE_FAILED,
+        "backend measurement payload was not parseable",
+    )
+
+
+_DIMENSION_KEY_CANDIDATES = {
+    "length": ("xsize", "x_size", "size_x", "dx", "dim_x", "length"),
+    "width": ("ysize", "y_size", "size_y", "dy", "dim_y", "width"),
+    "height": ("zsize", "z_size", "size_z", "dz", "dim_z", "height"),
+}
+
+
+def _extract_dimensions(payload: dict[str, Any]) -> dict[str, float]:
+    sources: list[dict[str, Any]] = [payload]
+    for nested_key in ("bounding_box", "bbox", "dimensions", "sizes"):
+        nested = payload.get(nested_key)
+        if isinstance(nested, dict):
+            sources.append(nested)
+    dims: dict[str, float] = {}
+    lowered_maps = [{str(k).lower(): v for k, v in source.items()} for source in sources]
+    for axis, candidates in _DIMENSION_KEY_CANDIDATES.items():
+        for lowered in lowered_maps:
+            resolved: float | None = None
+            for candidate in candidates:
+                value = lowered.get(candidate)
+                if isinstance(value, int | float) and not isinstance(value, bool):
+                    resolved = float(value)
+                    break
+            if resolved is None and axis == "length":
+                resolved = _span(lowered, "x")
+            elif resolved is None and axis == "width":
+                resolved = _span(lowered, "y")
+            elif resolved is None and axis == "height":
+                resolved = _span(lowered, "z")
+            if resolved is not None:
+                dims[axis] = resolved
+                break
+    return dims
+
+
+def _span(lowered: dict[str, Any], axis: str) -> float | None:
+    minimum = lowered.get(f"{axis}min")
+    maximum = lowered.get(f"{axis}max")
+    if (
+        isinstance(minimum, int | float)
+        and not isinstance(minimum, bool)
+        and isinstance(maximum, int | float)
+        and not isinstance(maximum, bool)
+    ):
+        return abs(float(maximum) - float(minimum))
+    return None
+
+
+class Build123dMcpBackend:
+    """Adapter over one owned sidecar process; CADForge concepts only."""
+
+    def __init__(self, config: SidecarConfig) -> None:
+        self._config = config
+        self._controller: SidecarProcessController | None = None
+        self._versions: BackendVersions | None = None
+
+    @property
+    def versions(self) -> BackendVersions | None:
+        return self._versions
+
+    def start(self) -> None:
+        if self._controller is not None:
+            self._controller.close()
+            self._controller = None
+        self._controller = SidecarProcessController(self._config)
+        try:
+            self._controller.start()
+        except GenerationError:
+            self._controller = None
+            raise
+        raw = self._controller.call_tool("version", {}, timeout_s=60.0)
+        build123d = _BUILD123D_VERSION.search(raw)
+        self._versions = BackendVersions(
+            backend_name=BACKEND_NAME,
+            upstream_pin=UPSTREAM_PIN,
+            build123d_version=build123d.group(1) if build123d else "unknown",
+            ocp_version=self._detect_ocp_version(),
+        )
+
+    def _detect_ocp_version(self) -> str:
+        site_packages = self._config.executable.parent.parent / "Lib" / "site-packages"
+        if not site_packages.is_dir():
+            return "unknown"
+        for entry in sorted(site_packages.glob("cadquery*ocp*.dist-info")):
+            return entry.name.split("-")[1].removesuffix(".dist")
+        for entry in sorted(site_packages.glob("*ocp*.dist-info")):
+            return entry.name.split("-")[1].removesuffix(".dist")
+        return "unknown"
+
+    def warmup(self) -> None:
+        controller = self._require_controller()
+        controller.warmup(WARMUP_SOURCE)
+
+    def health(self) -> bool:
+        return self._controller is not None and self._controller.alive
+
+    def run_source(self, source: str) -> None:
+        controller = self._require_controller()
+        text = controller.call_tool(
+            "execute",
+            {"code": source},
+            timeout_s=self._config.request_timeout_s,
+        )
+        stripped = text.strip().lower()
+        if stripped.startswith("error") or stripped.startswith("securityerror"):
+            raise classify_tool_failure(text)
+
+    def measure_part(self, name: str) -> dict[str, Any]:
+        controller = self._require_controller()
+        text = controller.call_tool(
+            "measure", {"object_name": name}, timeout_s=self._config.request_timeout_s
+        )
+        return _embedded_json(text)
+
+    def validate_part(self, name: str) -> tuple[bool, str]:
+        controller = self._require_controller()
+        text = controller.call_tool(
+            "validate", {"object_name": name}, timeout_s=self._config.request_timeout_s
+        )
+        passed = "pass" in text.lower() and "fail" not in text.lower()
+        payload = _embedded_json(text)
+        gate_passes = payload.get("passes_gate")
+        if isinstance(gate_passes, bool):
+            passed = gate_passes
+        notes: list[str] = []
+        if isinstance(gate_passes, bool):
+            notes.append(f"gate_passes_gate={str(gate_passes).lower()}")
+        mesh_check = payload.get("mesh_check")
+        if isinstance(mesh_check, str):
+            notes.append(f"mesh_check={mesh_check}")
+        for key in ("skipped", "skipped_checks"):
+            value = payload.get(key)
+            if value:
+                notes.append(f"skipped={json.dumps(value, ensure_ascii=True)[:200]}")
+        warnings = payload.get("warnings")
+        if isinstance(warnings, list) and warnings:
+            rendered = "; ".join(str(item) for item in warnings[:5])
+            notes.append(f"warnings={rendered[:200]}")
+        note = "; ".join(notes) if notes else "gate_report_unparsed"
+        return passed, note
+
+    def export_artifact(self, name: str, path: Path, fmt: str) -> Path:
+        controller = self._require_controller()
+        absolute = Path(path)
+        if not absolute.is_absolute():
+            raise GenerationError(
+                GenerationErrorCode.WORKSPACE_ESCAPE,
+                "export paths must be resolved absolutes under the workspace",
+            )
+        controller.call_tool(
+            "export",
+            {"filename": str(absolute), "format": fmt, "object_name": name},
+            timeout_s=self._config.request_timeout_s,
+        )
+        if not absolute.exists():
+            raise GenerationError(
+                GenerationErrorCode.ARTIFACT_MISSING,
+                f"backend reported success but {fmt.upper()} artifact is absent",
+            )
+        return absolute
+
+    def close(self) -> None:
+        if self._controller is not None:
+            self._controller.close()
+            self._controller = None
+
+    def generate_parts(
+        self,
+        source: str,
+        expected_parts: tuple[str, ...],
+        exports: tuple[tuple[str, Path, str], ...],
+        validation_target: str | None = None,
+    ) -> BackendGeneration:
+        """Execute parameterized source, then census/measure/validate/export named parts."""
+        self.run_source(source)
+        part_names, measurements, volumes = self._census(expected_parts)
+        target = validation_target or part_names[-1]
+        valid, note = self.validate_part(target)
+        for name, path, fmt in exports:
+            self.export_artifact(name, path, fmt)
+        return BackendGeneration(
+            part_names=part_names,
+            measurements_by_part=measurements,
+            volume_by_part=volumes,
+            backend_valid=valid,
+            validation_summary=note,
+            gate_depth_note="in_process_mode_gate_depth_recorded_in_validation_summary",
+        )
+
+    def _census(
+        self,
+        expected: tuple[str, ...],
+    ) -> tuple[tuple[str, ...], dict[str, dict[str, float]], dict[str, float]]:
+        present: list[str] = []
+        measurements: dict[str, dict[str, float]] = {}
+        volumes: dict[str, float] = {}
+        for name in expected:
+            try:
+                payload = self.measure_part(name)
+            except GenerationError as exc:
+                if exc.code in {
+                    GenerationErrorCode.MEASUREMENT_PARSE_FAILED,
+                    GenerationErrorCode.SIDECAR_TIMEOUT,
+                    GenerationErrorCode.SIDECAR_DIED,
+                    GenerationErrorCode.BACKEND_UNAVAILABLE,
+                }:
+                    raise
+                continue
+            dims = _extract_dimensions(payload)
+            measured_volume = payload.get("volume")
+            present.append(name)
+            measurements[name] = dims
+            if isinstance(measured_volume, int | float) and not isinstance(measured_volume, bool):
+                volumes[name] = float(measured_volume)
+        if len(present) != len(expected):
+            raise GenerationError(
+                GenerationErrorCode.ARTIFACT_MISSING,
+                "expected generated parts are absent from the session census",
+            )
+        return tuple(present), measurements, volumes
+
+    def _require_controller(self) -> SidecarProcessController:
+        if self._controller is None:
+            raise GenerationError(
+                GenerationErrorCode.BACKEND_UNAVAILABLE, "generation backend is not started"
+            )
+        return self._controller

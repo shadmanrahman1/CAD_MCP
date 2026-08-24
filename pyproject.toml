@@ -43,6 +43,7 @@ dev = [
 packages = [
   "apps/mcp_server/opencad_mcp",
   "packages/designspec/opencad_designspec",
+  "packages/generation/opencad_generation",
   "packages/freecad_adapter/opencad_freecad_adapter",
   "packages/protocol/opencad_protocol",
 ]
@@ -51,6 +52,7 @@ packages = [
 include = [
   "/apps/mcp_server/opencad_mcp",
   "/packages/designspec/opencad_designspec",
+  "/packages/generation/opencad_generation",
   "/packages/freecad_adapter/opencad_freecad_adapter",
   "/packages/protocol/opencad_protocol",
   "/LICENSE",
@@ -66,6 +68,7 @@ pythonpath = [
   "apps/mcp_server",
   "packages/designspec",
   "packages/freecad_adapter",
+  "packages/generation",
   "packages/protocol",
 ]
 
@@ -84,6 +87,7 @@ extraPaths = [
   "packages/cad_ir",
   "packages/designspec",
   "packages/freecad_adapter",
+  "packages/generation",
   "packages/protocol",
   "packages/state",
   "packages/validation",
