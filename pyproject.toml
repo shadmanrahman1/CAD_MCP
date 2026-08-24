@@ -42,6 +42,7 @@ dev = [
 [tool.hatch.build.targets.wheel]
 packages = [
   "apps/mcp_server/opencad_mcp",
+  "packages/designspec/opencad_designspec",
   "packages/freecad_adapter/opencad_freecad_adapter",
   "packages/protocol/opencad_protocol",
 ]
@@ -49,6 +50,7 @@ packages = [
 [tool.hatch.build.targets.sdist]
 include = [
   "/apps/mcp_server/opencad_mcp",
+  "/packages/designspec/opencad_designspec",
   "/packages/freecad_adapter/opencad_freecad_adapter",
   "/packages/protocol/opencad_protocol",
   "/LICENSE",
@@ -62,6 +64,7 @@ testpaths = ["tests"]
 pythonpath = [
   "apps/freecad_addon",
   "apps/mcp_server",
+  "packages/designspec",
   "packages/freecad_adapter",
   "packages/protocol",
 ]
@@ -79,6 +82,7 @@ extraPaths = [
   "apps/freecad_addon",
   "apps/mcp_server",
   "packages/cad_ir",
+  "packages/designspec",
   "packages/freecad_adapter",
   "packages/protocol",
   "packages/state",
