@@ -248,12 +248,43 @@ class WallThicknessAssertion:
         return {"assertion": self.assertion, "thickness_mm": self.thickness_mm}
 
 
+@dataclass(frozen=True)
+class ComponentCountAssertion:
+    name_prefix: str
+    count: int
+    assertion: str = "component_count"
+
+    @classmethod
+    def model_validate(cls, payload: Any) -> ComponentCountAssertion:
+        mapping = ensure_mapping(payload, "ComponentCountAssertion")
+        reject_unknown_fields(
+            mapping, {"assertion", "name_prefix", "count"}, "ComponentCountAssertion"
+        )
+        if require_string(mapping, "assertion") != "component_count":
+            raise ProtocolValidationError("assertion discriminator is invalid")
+        prefix = require_string(mapping, "name_prefix", max_length=MAX_PARAMETER_NAME_LENGTH)
+        if COMPONENT_ID.fullmatch(prefix) is None:
+            raise ProtocolValidationError(f"component name prefix is invalid: {prefix!r}")
+        count = mapping.get("count")
+        if type(count) is not int or isinstance(count, bool) or not 0 <= count <= 256:
+            raise ProtocolValidationError("component count assertion is invalid")
+        return cls(name_prefix=prefix, count=count)
+
+    def model_dump(self) -> dict[str, Any]:
+        return {
+            "assertion": self.assertion,
+            "name_prefix": self.name_prefix,
+            "count": self.count,
+        }
+
+
 Assertion = (
     BoundingBoxAssertion
     | HoleCountAssertion
     | HoleDiameterAssertion
     | HoleSpacingAssertion
     | WallThicknessAssertion
+    | ComponentCountAssertion
 )
 
 _ASSERTION_TYPES: Mapping[str, type] = {
@@ -262,6 +293,7 @@ _ASSERTION_TYPES: Mapping[str, type] = {
     "hole_diameter": HoleDiameterAssertion,
     "hole_spacing": HoleSpacingAssertion,
     "wall_thickness": WallThicknessAssertion,
+    "component_count": ComponentCountAssertion,
 }
 
 

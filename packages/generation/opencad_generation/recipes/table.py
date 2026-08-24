@@ -110,6 +110,9 @@ def build_source(spec: DesignSpec, values: dict[str, float]) -> str:
             + ", ".join(name for name, _, _ in _LEGS)
             + "])",
             "show(table, name='table')",
+            "_cadforge_parts = {'tabletop': tabletop, "
+            + ", ".join(f"'{name}': {name}" for name, _, _ in _LEGS)
+            + ", 'table': table}",
             "result = 'cadforge-table-built'",
         ]
     )

@@ -1,0 +1,139 @@
+{
+  "schema": "cadforge.g03-smoke/0.1",
+  "python": "3.11",
+  "runs": [
+    {
+      "label": "table_default",
+      "generation_seconds": 7.796,
+      "result_status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "summary": {
+        "total": 6,
+        "passed": 6,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "non_passing_assertions": [],
+      "manifest_relative_path": "manifests/kitchen-table-01-20260824T122142_manifest.json",
+      "report_relative_path": "verification/kitchen-table-01-20260824T122142_report.json"
+    },
+    {
+      "label": "table_alternate",
+      "generation_seconds": 6.844,
+      "result_status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "summary": {
+        "total": 6,
+        "passed": 6,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "non_passing_assertions": [],
+      "manifest_relative_path": "manifests/kitchen-table-01-20260824T122150_manifest.json",
+      "report_relative_path": "verification/kitchen-table-01-20260824T122150_report.json"
+    },
+    {
+      "label": "bracket_correct",
+      "generation_seconds": 6.11,
+      "result_status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "summary": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "non_passing_assertions": [],
+      "manifest_relative_path": "manifests/bracket-bench-20260824T122157_manifest.json",
+      "report_relative_path": "verification/bracket-bench-20260824T122157_report.json"
+    },
+    {
+      "label": "bracket_wrong_spacing_70_vs_68",
+      "generation_seconds": 5.75,
+      "result_status": "GENERATED_BUT_VERIFICATION_FAILED",
+      "overall_status": "fail",
+      "summary": {
+        "total": 8,
+        "passed": 7,
+        "failed": 1,
+        "not_evaluable": 0
+      },
+      "non_passing_assertions": [
+        {
+          "assertion_id": "hole_spacing_04",
+          "kind": "hole_center_spacing",
+          "expected": {
+            "value_mm": 70.0
+          },
+          "actual": {
+            "value_mm": 68.0
+          },
+          "absolute_error": 2.0
+        }
+      ],
+      "manifest_relative_path": "manifests/bracket-bench-20260824T122203_manifest.json",
+      "report_relative_path": "verification/bracket-bench-20260824T122203_report.json"
+    },
+    {
+      "label": "unsupported_assertion_rejected_at_schema",
+      "generation_seconds": 0.0,
+      "raised": "ProtocolValidationError",
+      "code": "",
+      "message": "assertion kind is unknown: 'surface_finish'"
+    },
+    {
+      "label": "repeat_bracket_0",
+      "generation_seconds": 7.093,
+      "result_status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "summary": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "non_passing_assertions": [],
+      "manifest_relative_path": "manifests/bracket-bench-20260824T122209_manifest.json",
+      "report_relative_path": "verification/bracket-bench-20260824T122209_report.json"
+    },
+    {
+      "label": "repeat_bracket_1",
+      "generation_seconds": 7.141,
+      "result_status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "summary": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "non_passing_assertions": [],
+      "manifest_relative_path": "manifests/bracket-bench-20260824T122216_manifest.json",
+      "report_relative_path": "verification/bracket-bench-20260824T122216_report.json"
+    },
+    {
+      "label": "repeat_bracket_2",
+      "generation_seconds": 5.656,
+      "result_status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "summary": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "non_passing_assertions": [],
+      "manifest_relative_path": "manifests/bracket-bench-20260824T122223_manifest.json",
+      "report_relative_path": "verification/bracket-bench-20260824T122223_report.json"
+    }
+  ],
+  "startup_seconds": 1.297,
+  "warmup_seconds": 6.61,
+  "backend_name": "build123d-mcp",
+  "upstream_pin": "af2abe9a11831bb37fba5bb99577d7435f7194f3",
+  "build123d_version": "0.11.1",
+  "ocp_version": "7.9.3.1.1",
+  "sidecar_alive_after_runs": true,
+  "close_seconds": 1.125,
+  "process_gone_after_close": true
+}

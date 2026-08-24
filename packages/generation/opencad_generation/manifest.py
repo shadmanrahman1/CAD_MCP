@@ -54,8 +54,9 @@ def build_manifest(
     gate_depth_note: str,
     measurements: dict[str, Any],
     timestamp_utc: str,
+    verification: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    return {
+    manifest: dict[str, Any] = {
         "manifest_schema": MANIFEST_SCHEMA,
         "designspec_schema": designspec_schema,
         "design_id": design_id,
@@ -78,6 +79,9 @@ def build_manifest(
         "measurements": measurements,
         "generated_at_utc": timestamp_utc,
     }
+    if verification is not None:
+        manifest["verification"] = verification
+    return manifest
 
 
 def write_manifest(path: Path, manifest: dict[str, Any]) -> None:

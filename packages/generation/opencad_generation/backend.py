@@ -15,6 +15,30 @@ UPSTREAM_PIN = "af2abe9a11831bb37fba5bb99577d7435f7194f3"
 BACKEND_NAME = "build123d-mcp"
 WARMUP_SOURCE = "from build123d import *\nresult = 'cadforge-warm'"
 
+_OBSERVATION_SNIPPET_TEMPLATE = """
+import json as _json
+_out = {{"parts": {{}}, "holes": [], "holes_error": False}}
+for _name in {targets!r}:
+    _shape = _cadforge_parts[_name]
+    _bb = _shape.bounding_box()
+    _out["parts"][_name] = {{
+        "size": [float(_bb.size.X), float(_bb.size.Y), float(_bb.size.Z)],
+        "volume": float(_shape.volume),
+    }}
+try:
+    for _h in find_holes(_cadforge_parts[{hole_target!r}]):
+        _loc = _h.location
+        _out["holes"].append({{
+            "part": {hole_target!r},
+            "diameter": float(_h.diameter),
+            "center": [float(_loc[0]), float(_loc[1]), float(_loc[2])],
+        }})
+except Exception:
+    _out["holes_error"] = True
+print("@CADFORGE_OBS@" + _json.dumps(_out))
+result = "observed"
+"""
+
 _BUILD123D_VERSION = re.compile(r"build123d[\"'= :]+([0-9][0-9A-Za-z.\-]*)")
 
 
@@ -177,7 +201,8 @@ class Build123dMcpBackend:
     def health(self) -> bool:
         return self._controller is not None and self._controller.alive
 
-    def run_source(self, source: str) -> None:
+    def run_source(self, source: str) -> str:
+        """Execute source in the session; classify typed refusals; return output."""
         controller = self._require_controller()
         text = controller.call_tool(
             "execute",
@@ -187,6 +212,7 @@ class Build123dMcpBackend:
         stripped = text.strip().lower()
         if stripped.startswith("error") or stripped.startswith("securityerror"):
             raise classify_tool_failure(text)
+        return text
 
     def measure_part(self, name: str) -> dict[str, Any]:
         controller = self._require_controller()
@@ -241,6 +267,68 @@ class Build123dMcpBackend:
                 f"backend reported success but {fmt.upper()} artifact is absent",
             )
         return absolute
+
+    def observe(self, targets: tuple[str, ...], hole_target: str) -> Any:
+        """One deduplicated kernel observation pass over named generated parts."""
+        from opencad_generation.observations import (
+            BoundingBoxObservation,
+            GeometryObservations,
+            HoleObservation,
+            VolumeObservation,
+        )
+
+        snippet = _OBSERVATION_SNIPPET_TEMPLATE.format(
+            targets=list(targets), hole_target=hole_target
+        )
+        text = self.run_source(snippet)
+        marker_line = next((line for line in text.splitlines() if "@CADFORGE_OBS@" in line), None)
+        if marker_line is None:
+            raise GenerationError(
+                GenerationErrorCode.MEASUREMENT_PARSE_FAILED,
+                "observation payload was not produced by the kernel session",
+            )
+        try:
+            payload = json.loads(marker_line.split("@CADFORGE_OBS@", 1)[1])
+        except json.JSONDecodeError as exc:
+            raise GenerationError(
+                GenerationErrorCode.MEASUREMENT_PARSE_FAILED,
+                "observation payload JSON was malformed",
+            ) from exc
+        if not isinstance(payload, dict) or not isinstance(payload.get("parts"), dict):
+            raise GenerationError(
+                GenerationErrorCode.MEASUREMENT_PARSE_FAILED,
+                "observation payload shape is invalid",
+            )
+        bounding: dict[str, Any] = {}
+        volumes: dict[str, Any] = {}
+        for name, part in payload["parts"].items():
+            try:
+                bounding[name] = BoundingBoxObservation.from_payload(name, part)
+                volumes[name] = VolumeObservation.from_payload(name, part)
+            except (KeyError, TypeError, ValueError) as exc:
+                raise GenerationError(
+                    GenerationErrorCode.MEASUREMENT_PARSE_FAILED,
+                    f"kernel observation for {name!r} was malformed",
+                ) from exc
+        holes: list[Any] = []
+        for item in payload["holes"]:
+            try:
+                holes.append(HoleObservation.from_payload(item))
+            except (KeyError, TypeError, ValueError) as exc:
+                raise GenerationError(
+                    GenerationErrorCode.MEASUREMENT_PARSE_FAILED,
+                    "a hole observation record was malformed",
+                ) from exc
+        valid, note = self.validate_part(hole_target)
+        return GeometryObservations(
+            bounding_boxes=bounding,
+            volumes=volumes,
+            holes=tuple(holes),
+            part_names=tuple(payload["parts"]),
+            backend_valid=valid,
+            validity_note=note,
+            holes_error=bool(payload.get("holes_error")),
+        )
 
     def close(self) -> None:
         if self._controller is not None:

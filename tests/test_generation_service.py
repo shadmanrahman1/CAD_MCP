@@ -1,4 +1,4 @@
-"""End-to-end GenerationService tests over a scripted fake backend."""
+"""End-to-end GenerationService tests over a scripted fake backend (G-03 flow)."""
 
 from __future__ import annotations
 
@@ -9,12 +9,16 @@ from typing import Any
 
 import pytest
 from opencad_designspec import DesignSpec
-from opencad_generation.backend import BackendGeneration, BackendVersions
-from opencad_generation.errors import GenerationErrorCode
-from opencad_generation.service import DIMENSION_TOLERANCE_MM, GenerationService
+from opencad_generation.backend import BackendVersions
+from opencad_generation.observations import (
+    BoundingBoxObservation,
+    GeometryObservations,
+    VolumeObservation,
+)
+from opencad_generation.service import GenerationService
 
 
-def _table_spec() -> dict:
+def _table_spec(height_mm: float = 750.0) -> dict:
     parameters = [
         {
             "name": name,
@@ -42,7 +46,12 @@ def _table_spec() -> dict:
         "description": "Rectangular table with four inset square legs",
         "parameters": parameters,
         "components": [
-            {"component_id": "top", "kind": "panel", "quantity": 1, "parameter_refs": ["length"]},
+            {
+                "component_id": "tabletop",
+                "kind": "panel",
+                "quantity": 1,
+                "parameter_refs": ["length"],
+            },
             {
                 "component_id": "legs",
                 "kind": "rectangular_post",
@@ -55,25 +64,48 @@ def _table_spec() -> dict:
                 "assertion": "bounding_box",
                 "length_mm": 1200.0,
                 "width_mm": 700.0,
-                "height_mm": 750.0,
+                "height_mm": height_mm,
             },
+            {"assertion": "wall_thickness", "thickness_mm": 30.0},
+            {"assertion": "component_count", "name_prefix": "leg_", "count": 4},
         ],
         "outputs": {"step": True, "stl": False, "preview_svg": True},
     }
+
+
+def _observations(
+    length: float = 1200.0,
+    width: float = 700.0,
+    height: float = 750.0,
+    top: float = 30.0,
+    leg_prefix_count: int = 4,
+) -> GeometryObservations:
+    names = ("tabletop", *(f"leg_{i}" for i in range(leg_prefix_count)), "table")
+    volume = length * width * top + leg_prefix_count * 60 * 60 * (height - top)
+    return GeometryObservations(
+        bounding_boxes={
+            "table": BoundingBoxObservation("table", length, width, height),
+            "tabletop": BoundingBoxObservation("tabletop", length, width, top),
+        },
+        volumes={"table": VolumeObservation("table", volume)},
+        holes=(),
+        part_names=names,
+        backend_valid=True,
+        validity_note="gate_passes_gate=true; mesh_check=exact",
+    )
 
 
 class FakeBackend:
     def __init__(self) -> None:
         self.started = False
         self.closed = False
-        self.generate_calls: list[Any] = []
         self.versions = BackendVersions(
             backend_name="build123d-mcp",
             upstream_pin="af2abe9a11831bb37fba5bb99577d7435f7194f3",
             build123d_version="0.11.1",
-            ocp_version="7.9",
+            ocp_version="7.9.3.1.1",
         )
-        self.mutate_generation: Any = None
+        self.observation_override: Any = None
 
     def start(self) -> None:
         self.started = True
@@ -93,39 +125,22 @@ class FakeBackend:
         expected_parts: tuple[str, ...],
         exports: tuple[tuple[str, Path, str], ...],
         validation_target: str | None = None,
-    ) -> BackendGeneration:
-        values = {
-            "length": 1200.0,
-            "width": 700.0,
-            "height": 750.0,
-            "top_thickness": 30.0,
-        }
-        generation = BackendGeneration(
-            part_names=expected_parts,
-            measurements_by_part={
-                "table": {"length": 1200.0, "width": 700.0, "height": 750.0},
-                "tabletop": {"height": 30.0},
-                **{name: {} for name in expected_parts if name.startswith("leg_")},
-            },
-            volume_by_part={"table": 25200000.0 + 4 * 60 * 60 * 720},
-            backend_valid=True,
-            validation_summary="gate_passes_gate=true; skipped=[]",
-            gate_depth_note="in_process_mode_gate_depth_recorded_in_validation_summary",
-        )
-        mutated: BackendGeneration | None = None
-        if callable(self.mutate_generation):
-            candidate = self.mutate_generation(generation)
-            if isinstance(candidate, BackendGeneration):
-                mutated = candidate
-        generation = mutated or generation
+    ) -> Any:
+        class _Gen:
+            pass
+
         for _, path, _fmt in exports:
             path.parent.mkdir(parents=True, exist_ok=True)
-            payload = source.encode("utf-8") + json.dumps(values).encode()
-            path.write_bytes(payload)
-        self.generate_calls.append(
-            {"source": source, "expected": expected_parts, "exports": exports}
-        )
-        return generation
+            path.write_bytes(source.encode("utf-8"))
+        return _Gen()
+
+    def observe(self, targets: tuple[str, ...], hole_target: str) -> GeometryObservations:
+        override = self.observation_override
+        if callable(override):
+            observations = override(targets, hole_target)
+            assert isinstance(observations, GeometryObservations)
+            return observations
+        return _observations()
 
 
 def _service() -> tuple[GenerationService, FakeBackend]:
@@ -133,105 +148,111 @@ def _service() -> tuple[GenerationService, FakeBackend]:
     return GenerationService(backend), backend
 
 
-def test_generate_end_to_end_produces_artifacts_manifest_and_measurements(
-    tmp_path: Path,
-) -> None:
-    service, backend = _service()
+def test_generate_and_verify_passes_with_report_and_manifest(tmp_path: Path) -> None:
+    service, _backend = _service()
     spec = DesignSpec.model_validate(_table_spec())
     result = service.generate(spec, tmp_path / "ws")
-    assert result.status == "generated"
-    assert result.design_id == "kitchen-table-01"
-    assert result.recipe_id == "table-v0.1"
-    assert {artifact.kind for artifact in result.artifacts} == {"step", "stl"}
-    assert result.measurements["overall"]["length_mm"] == pytest.approx(
-        1200.0, abs=DIMENSION_TOLERANCE_MM
-    )
-    assert result.measurements["top_thickness_mm"] == pytest.approx(
-        30.0, abs=DIMENSION_TOLERANCE_MM
-    )
-    assert result.measurements["leg_count"] == 4
-    manifest_path = (tmp_path / "ws") / (result.manifest_relative_path or "")
-    assert manifest_path.is_file()
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert manifest["manifest_schema"] == "cadforge.generation-manifest/0.1"
-    assert manifest["generation_backend"]["upstream_pin"].startswith("af2abe9")
-    assert manifest["generation_backend"]["build123d_version"] == "0.11.1"
-    assert manifest["validation"]["gate_depth"]
-    for artifact in manifest["artifacts"]:
-        absolute = tmp_path / "ws" / artifact["relative_path"]
-        assert absolute.is_file()
-        assert absolute.stat().st_size == artifact["size_bytes"]
-        assert hashlib.sha256(absolute.read_bytes()).hexdigest() == artifact["sha256"]
-    source_absolute = tmp_path / "ws" / manifest["source"]["relative_path"]
-    assert hashlib.sha256(source_absolute.read_bytes()).hexdigest() == manifest["source"]["sha256"]
-    assert "\\" not in manifest["source"]["relative_path"]
-    service.close()
-    assert backend.closed
+    assert result.status == "GENERATED_AND_VERIFIED"
+    assert result.report_relative_path is not None
+    root = tmp_path / "ws"
+    report_path = root / result.report_relative_path
+    report = json.loads(report_path.read_bytes().decode("utf-8"))
+    assert report["verification_schema"] == "cadforge.verification-report/0.1"
+    assert report["overall_status"] == "pass"
+    kinds = {a["kind"] for a in report["assertions"]}
+    assert {"bounding_length", "bounding_width", "bounding_height"} <= kinds
+    assert "dimension_from_bbox_axis" in kinds and "component_count_prefix" in kinds
+    thickness = next(a for a in report["assertions"] if a["kind"] == "dimension_from_bbox_axis")
+    assert thickness["evidence_source"] == "bounding_box.size_z"
+    manifest_relative = result.manifest_relative_path
+    assert manifest_relative is not None
+    manifest = json.loads((root / manifest_relative).read_bytes().decode("utf-8"))
+    verification = manifest["verification"]
+    assert verification["overall_status"] == "pass"
+    assert hashlib.sha256(report_path.read_bytes()).hexdigest() == verification["sha256"]
 
 
-def test_dimension_mismatch_aborts_with_typed_error(tmp_path: Path) -> None:
+def test_wrong_dimension_produces_fail_result_not_exception(tmp_path: Path) -> None:
+    service, backend = _service()
+    backend.observation_override = lambda targets, hole_target: _observations(length=1199.0)
+    spec = DesignSpec.model_validate(_table_spec())
+    result = service.generate(spec, tmp_path / "ws")
+    assert result.status == "GENERATED_BUT_VERIFICATION_FAILED"
+    length_result = next(
+        a for a in result.verification["assertions"] if a["kind"] == "bounding_length"
+    )
+    assert length_result["status"] == "fail"
+    assert length_result["actual"]["value_mm"] == pytest.approx(1199.0)
+    assert length_result["expected"]["value_mm"] == 1200.0
+    assert length_result["absolute_error"] == pytest.approx(1.0)
+    assert result.verification["overall_status"] == "fail"
+
+
+def test_missing_observation_is_not_evaluable_not_pass(tmp_path: Path) -> None:
     service, backend = _service()
 
-    def shrink(generation: BackendGeneration) -> BackendGeneration:
-        broken = dict(generation.measurements_by_part)
-        broken["table"] = {"length": 1199.0, "width": 700.0, "height": 750.0}
-        return BackendGeneration(
-            part_names=generation.part_names,
-            measurements_by_part=broken,
-            volume_by_part=generation.volume_by_part,
+    def missing_bbox(targets, hole_target):  # noqa: ANN001
+        obs = _observations()
+        return GeometryObservations(
+            bounding_boxes={},
+            volumes=obs.volumes,
+            holes=obs.holes,
+            part_names=obs.part_names,
             backend_valid=True,
-            validation_summary=generation.validation_summary,
-            gate_depth_note=generation.gate_depth_note,
+            validity_note=obs.validity_note,
         )
 
-    backend.mutate_generation = shrink
+    backend.observation_override = missing_bbox
     spec = DesignSpec.model_validate(_table_spec())
-    with pytest.raises(Exception) as excinfo:
-        service.generate(spec, tmp_path / "ws")
-    assert getattr(excinfo.value, "code", None) is GenerationErrorCode.DIMENSION_MISMATCH
+    result = service.generate(spec, tmp_path / "ws")
+    assert result.status == "GENERATED_BUT_VERIFICATION_INCOMPLETE"
+    assert result.verification["overall_status"] == "not_verified"
 
 
-def test_second_parameter_set_is_verified_against_its_own_values(tmp_path: Path) -> None:
+def test_second_parameter_set_verifies_against_its_own_values(tmp_path: Path) -> None:
     service, backend = _service()
+
+    def alt(targets, hole_target):  # noqa: ANN001
+        return _observations(length=1400.0, width=800.0, height=760.0, top=25.0)
+
+    backend.observation_override = alt
     spec = DesignSpec.model_validate(_table_spec())
-
-    original_generate = backend.generate_parts
-
-    def parameterized(source: str, expected: tuple[str, ...], exports, validation_target=None):  # noqa: ANN001
-        generation = original_generate(source, expected, exports)
-        if "TABLE_LENGTH = 1400.0" in source:
-            measured = dict(generation.measurements_by_part)
-            measured["table"] = {"length": 1400.0, "width": 800.0, "height": 760.0}
-            measured["tabletop"] = {"height": 25.0}
-            return BackendGeneration(
-                part_names=generation.part_names,
-                measurements_by_part=measured,
-                volume_by_part={"table": 1400 * 800 * 25 + 4 * 60 * 60 * 735},
-                backend_valid=True,
-                validation_summary=generation.validation_summary,
-                gate_depth_note=generation.gate_depth_note,
-            )
-        return generation
-
-    backend.generate_parts = parameterized  # type: ignore[method-assign]
-    second = spec.validate_values(
+    values = spec.validate_values(
         spec.default_values()
         | {"length": 1400.0, "width": 800.0, "height": 760.0, "top_thickness": 25.0}
     )
-    result = service.generate(spec, tmp_path / "ws2", values=second)
-    assert result.measurements["overall"]["length_mm"] == pytest.approx(1400.0)
-    assert result.parameters["top_thickness"] == 25.0
+    spec_payload = _table_spec()
+    spec_payload["assertions"][0].update(
+        {"length_mm": 1400.0, "width_mm": 800.0, "height_mm": 760.0}
+    )
+    spec_payload["assertions"][1] = {"assertion": "wall_thickness", "thickness_mm": 25.0}
+    spec2 = DesignSpec.model_validate(spec_payload)
+    result = service.generate(spec2, tmp_path / "ws", values=values)
+    assert result.status == "GENERATED_AND_VERIFIED"
 
 
-def test_repeated_generations_do_not_contaminate_results(tmp_path: Path) -> None:
+def test_observe_infrastructure_failure_raises_typed_error(tmp_path: Path) -> None:
+    from opencad_generation.errors import GenerationError, GenerationErrorCode
+
+    service, backend = _service()
+
+    def dead_sidecar(targets, hole_target):  # noqa: ANN001
+        raise GenerationError(GenerationErrorCode.SIDECAR_DIED, "sidecar died during verification")
+
+    backend.observation_override = dead_sidecar
+    spec = DesignSpec.model_validate(_table_spec())
+    with pytest.raises(GenerationError) as excinfo:
+        service.generate(spec, tmp_path / "ws")
+    assert excinfo.value.code is GenerationErrorCode.VERIFICATION_INFRASTRUCTURE_FAILED
+
+
+def test_repeated_generations_keep_reports_distinct(tmp_path: Path) -> None:
     service, _ = _service()
     spec = DesignSpec.model_validate(_table_spec())
     workspace = tmp_path / "ws"
-    manifests: set[str] = set()
+    reports: set[str] = set()
     for _ in range(3):
         result = service.generate(spec, workspace)
-        assert result.status == "generated"
-        assert result.measurements["leg_count"] == 4
-        assert result.parameters["length"] == 1200.0
-        manifests.add(result.manifest_relative_path or "")
-    assert len(manifests) == 3
+        assert result.status == "GENERATED_AND_VERIFIED"
+        reports.add(result.report_relative_path or "")
+    assert len(reports) == 3

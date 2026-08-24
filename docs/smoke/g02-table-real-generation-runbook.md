@@ -18,7 +18,7 @@ exists.
 ## Command
 
 ```text
-uv run python scripts/run_g02_table_smoke.py ^
+superseded: use scripts/run_g03_verification_smoke.py (same flags; covers table default/alternate, bracket positive/negative, repeats) ^
   --sidecar  F:\Skill_WORK\CODE\external\cad-generation\.spike-venv\Scripts\build123d-mcp.exe ^
   --workspace C:\Users\<you>\AppData\Local\Temp\opencode\g02-smoke-ws ^
   --output   tests\evidence\generation-backend\g02-smoke.json

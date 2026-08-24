@@ -5,6 +5,7 @@ from __future__ import annotations
 from opencad_designspec.limits import DESIGN_SPEC_SCHEMA_VERSION, DESIGN_SPEC_UNIT
 from opencad_designspec.spec import (
     BoundingBoxAssertion,
+    ComponentCountAssertion,
     ComponentSpec,
     DesignSpec,
     HoleCountAssertion,
@@ -19,6 +20,7 @@ __all__ = [
     "DESIGN_SPEC_SCHEMA_VERSION",
     "DESIGN_SPEC_UNIT",
     "BoundingBoxAssertion",
+    "ComponentCountAssertion",
     "ComponentSpec",
     "DesignSpec",
     "HoleCountAssertion",
