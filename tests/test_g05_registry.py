@@ -43,9 +43,9 @@ from opencad_generation.recipes.pulley import (
 
 def test_registry_has_nine_unique_recipes_with_provenance() -> None:
     ids = registered_ids()
-    assert len(ids) == 9
+    assert len(ids) == 13
     entries = catalog()
-    assert len({entry["recipe_id"] for entry in entries}) == 9
+    assert len({entry["recipe_id"] for entry in entries}) == 13
     for entry in entries:
         assert entry["version"] == "0.1"
         assert entry["license"] == "MIT"
