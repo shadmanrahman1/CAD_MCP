@@ -57,9 +57,9 @@ class VolumeObservation:
 class HoleObservation:
     part: str
     diameter_mm: float
-    center_x_mm: float
-    center_y_mm: float
-    center_z_mm: float
+    center_x_mm: float = 0.0
+    center_y_mm: float = 0.0
+    center_z_mm: float = 0.0
 
     @classmethod
     def from_payload(cls, payload: Any) -> HoleObservation:

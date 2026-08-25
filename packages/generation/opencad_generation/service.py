@@ -537,8 +537,7 @@ class GenerationService:
             verification=verification_block,
             assembly=(
                 recipe.assembly_metadata_of(resolved)
-                if getattr(recipe, "assembly_metadata_of", None) is not None
-                and recipe.assembly_metadata_of is not None
+                if recipe.assembly_metadata_of is not None
                 else None
             ),
         )

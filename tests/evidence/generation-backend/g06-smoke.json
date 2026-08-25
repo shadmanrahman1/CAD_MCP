@@ -1,0 +1,307 @@
+{
+  "schema": "cadforge.g06-smoke/0.1",
+  "python": "3.11",
+  "cases": {
+    "table_canonical": {
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "seconds": 34.969,
+      "summary": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "manifest": "manifests/assembly-table-20260825T123824_manifest.json",
+      "report": "verification/assembly-table-20260825T123824_report.json",
+      "previews": [
+        "isometric",
+        "front",
+        "top",
+        "right"
+      ],
+      "artifacts": [
+        {
+          "kind": "step",
+          "sha256": "b35fb210960538f00251ca0be65466f5b7f83a72ccb1a536febd48cb43f40be1",
+          "size_bytes": 81243
+        },
+        {
+          "kind": "stl",
+          "sha256": "458f6e03dd4ed221bbdcc857eb54faffc34418a6b63f12e357829c91a983feaf",
+          "size_bytes": 3084
+        }
+      ],
+      "failed_assertions": []
+    },
+    "table_alternate": {
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "seconds": 33.406,
+      "summary": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "manifest": "manifests/assembly-table-20260825T123859_manifest.json",
+      "report": "verification/assembly-table-20260825T123859_report.json",
+      "previews": [
+        "isometric",
+        "front",
+        "top",
+        "right"
+      ],
+      "artifacts": [
+        {
+          "kind": "step",
+          "sha256": "c2b7e22c25468b38d6a8a9be0e7c6ed28c15b21ad139292d48463b989963b9fd",
+          "size_bytes": 81389
+        },
+        {
+          "kind": "stl",
+          "sha256": "0af76ad45b946cae5524a6d809b1c6fd2e8f8b4bed545f85431c5cb99154b710",
+          "size_bytes": 3084
+        }
+      ],
+      "failed_assertions": []
+    },
+    "enclosure_lid_canonical": {
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "seconds": 34.578,
+      "summary": {
+        "total": 6,
+        "passed": 6,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "manifest": "manifests/bench-lid-20260825T123933_manifest.json",
+      "report": "verification/bench-lid-20260825T123933_report.json",
+      "previews": [
+        "isometric",
+        "front",
+        "top",
+        "right"
+      ],
+      "artifacts": [
+        {
+          "kind": "step",
+          "sha256": "37803279b364d90b6be16cb5ff89bfc0980e1c14f18142cf3462d74a80800aed",
+          "size_bytes": 103388
+        },
+        {
+          "kind": "stl",
+          "sha256": "28037a14d17b9ff65e7fe1b18e6d287d059c2f8830976b4be4df20c56a8e95bf",
+          "size_bytes": 104484
+        }
+      ],
+      "failed_assertions": []
+    },
+    "enclosure_lid_alternate": {
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "seconds": 33.797,
+      "summary": {
+        "total": 6,
+        "passed": 6,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "manifest": "manifests/bench-lid-20260825T124007_manifest.json",
+      "report": "verification/bench-lid-20260825T124007_report.json",
+      "previews": [
+        "isometric",
+        "front",
+        "top",
+        "right"
+      ],
+      "artifacts": [
+        {
+          "kind": "step",
+          "sha256": "32e2efc75fe6bc76ab30b8453eefda1b15e0b67c9d1b61e2aca0fd9972704b53",
+          "size_bytes": 103419
+        },
+        {
+          "kind": "stl",
+          "sha256": "36c2d1575300a9721438fbf03123f6c2ec7df82fb094da85be6b31c20847da31",
+          "size_bytes": 104484
+        }
+      ],
+      "failed_assertions": []
+    },
+    "fan_canonical": {
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "seconds": 34.422,
+      "summary": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "manifest": "manifests/demo-fan-20260825T124041_manifest.json",
+      "report": "verification/demo-fan-20260825T124041_report.json",
+      "previews": [
+        "isometric",
+        "front",
+        "top",
+        "right"
+      ],
+      "artifacts": [
+        {
+          "kind": "step",
+          "sha256": "391e165d2bc324823588a17dac8b43c03cfd485d1478ee40a6c5a0f292515aef",
+          "size_bytes": 141702
+        },
+        {
+          "kind": "stl",
+          "sha256": "9ac125cde210e87cfd347ca98009510576a543c17d13e5fc1496bff89b08fd3c",
+          "size_bytes": 204484
+        }
+      ],
+      "failed_assertions": []
+    },
+    "fan_alternate": {
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "seconds": 34.984,
+      "summary": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "manifest": "manifests/demo-fan-20260825T124116_manifest.json",
+      "report": "verification/demo-fan-20260825T124116_report.json",
+      "previews": [
+        "isometric",
+        "front",
+        "top",
+        "right"
+      ],
+      "artifacts": [
+        {
+          "kind": "step",
+          "sha256": "f8453021ccab06a3eef98fbbe3422832c05296b05287bfea051ea4f85e56796d",
+          "size_bytes": 108829
+        },
+        {
+          "kind": "stl",
+          "sha256": "6e70b624e9d0bceab78cc2aad98c428021b7be5891adbaae9970961507683623",
+          "size_bytes": 203284
+        }
+      ],
+      "failed_assertions": []
+    },
+    "shaft_pulley_canonical": {
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "seconds": 35.5,
+      "summary": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "manifest": "manifests/bench-shaft-pulley-20260825T124151_manifest.json",
+      "report": "verification/bench-shaft-pulley-20260825T124151_report.json",
+      "previews": [
+        "isometric",
+        "front",
+        "top",
+        "right"
+      ],
+      "artifacts": [
+        {
+          "kind": "step",
+          "sha256": "e79d74a03bb924c3a52508f89df2d2b34cc949cd44ab27368ef9de282df43b0a",
+          "size_bytes": 16566
+        },
+        {
+          "kind": "stl",
+          "sha256": "8daaa3d9954ce53cb1c9494a8b417c5cfdc73d9ea897c4d82613b30772db7cad",
+          "size_bytes": 75484
+        }
+      ],
+      "failed_assertions": []
+    },
+    "shaft_pulley_alternate": {
+      "status": "GENERATED_AND_VERIFIED",
+      "overall_status": "pass",
+      "seconds": 33.313,
+      "summary": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "not_evaluable": 0
+      },
+      "manifest": "manifests/bench-shaft-pulley-20260825T124226_manifest.json",
+      "report": "verification/bench-shaft-pulley-20260825T124226_report.json",
+      "previews": [
+        "isometric",
+        "front",
+        "top",
+        "right"
+      ],
+      "artifacts": [
+        {
+          "kind": "step",
+          "sha256": "a6ba8fec3fea8c3d72a7598f0d5e6eb32a83ea9dfe6c0d26150d8f82d4d6d234",
+          "size_bytes": 16542
+        },
+        {
+          "kind": "stl",
+          "sha256": "3d4a661affa3e1f3bcddb2b45f846b42000ef7f9e8462170a9a88756692181f3",
+          "size_bytes": 75484
+        }
+      ],
+      "failed_assertions": []
+    },
+    "negative_wrong_blade_count": {
+      "status": "GENERATED_BUT_VERIFICATION_FAILED",
+      "overall_status": "fail",
+      "seconds": 34.234,
+      "summary": {
+        "total": 8,
+        "passed": 7,
+        "failed": 1,
+        "not_evaluable": 0
+      },
+      "manifest": "manifests/demo-fan-20260825T124259_manifest.json",
+      "report": "verification/demo-fan-20260825T124259_report.json",
+      "previews": [
+        "isometric",
+        "front",
+        "top",
+        "right"
+      ],
+      "artifacts": [
+        {
+          "kind": "step",
+          "sha256": "0fd5bafdb618b6a17d82a5192ee09a8d0f5a5e18eccdd7535fbeba33a1fed5a1",
+          "size_bytes": 141717
+        },
+        {
+          "kind": "stl",
+          "sha256": "9ac125cde210e87cfd347ca98009510576a543c17d13e5fc1496bff89b08fd3c",
+          "size_bytes": 204484
+        }
+      ],
+      "failed_assertions": [
+        "component_count_prefix"
+      ]
+    }
+  },
+  "negative": {
+    "wrong_blade_count_fail": true
+  },
+  "startup_seconds": 1.328,
+  "warmup_seconds": 4.953,
+  "build123d_version": "0.11.1",
+  "ocp_version": "7.9.3.1.1",
+  "upstream_pin": "af2abe9a11831bb37fba5bb99577d7435f7194f3",
+  "sidecar_alive_after_runs": true,
+  "close_seconds": 1.391,
+  "process_gone_after_close": true
+}

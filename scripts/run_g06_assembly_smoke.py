@@ -271,10 +271,9 @@ def main() -> int:
         versions = backend.versions
         evidence["build123d_version"] = versions.build123d_version if versions else None
         evidence["ocp_version"] = versions.ocp_version if versions else None
+        evidence["upstream_pin"] = versions.upstream_pin if versions else None
 
         run_case("table_canonical", _table_spec(False), None)
-        table_alt_values = DesignSpec.model_validate(_table_spec(True)).validate_values({})
-        del table_alt_values
         alt_table = DesignSpec.model_validate(_table_spec(True))
         run_case(
             "table_alternate",
