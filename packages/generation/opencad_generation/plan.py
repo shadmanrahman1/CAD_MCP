@@ -6,14 +6,17 @@ from dataclasses import dataclass
 from typing import Any
 
 from opencad_designspec.spec import (
+    AngularSpacingAssertion,
     BoundingBoxAssertion,
     ComponentCountAssertion,
+    ComponentPresentAssertion,
     CylindricalDiameterPresentAssertion,
     DesignSpec,
     HoleCenterRadiusAssertion,
     HoleCountAssertion,
     HoleDiameterAssertion,
     HoleSpacingAssertion,
+    PartCenterRadiusAssertion,
     WallThicknessAssertion,
 )
 from opencad_protocol.validation import ProtocolValidationError
@@ -171,6 +174,40 @@ def compile_plan(spec: DesignSpec, recipe_id: str, *, volume_target: str) -> Ver
                     target=assertion.name_prefix,
                     expected={"count": int(assertion.count), "prefix": assertion.name_prefix},
                     tolerance_profile="discrete_exact",
+                )
+            )
+        elif isinstance(assertion, ComponentPresentAssertion):
+            planned.append(
+                PlannedAssertion(
+                    assertion_id=assertion_id,
+                    kind="component_present_named",
+                    target=assertion.target_component,
+                    expected={"name": assertion.target_component},
+                    tolerance_profile="discrete_exact",
+                )
+            )
+        elif isinstance(assertion, PartCenterRadiusAssertion):
+            planned.append(
+                PlannedAssertion(
+                    assertion_id=assertion_id,
+                    kind="part_center_radius",
+                    target=assertion.target_component,
+                    expected={"radius_mm": float(assertion.radius_mm)},
+                    tolerance_profile="kernel_constructed_dimension",
+                )
+            )
+            require("bounding_box", assertion.target_component)
+        elif isinstance(assertion, AngularSpacingAssertion):
+            planned.append(
+                PlannedAssertion(
+                    assertion_id=assertion_id,
+                    kind="angular_spacing_prefix",
+                    target=assertion.target_prefix,
+                    expected={
+                        "degrees": float(assertion.degrees),
+                        "prefix": assertion.target_prefix,
+                    },
+                    tolerance_profile="kernel_constructed_dimension",
                 )
             )
             require("part_names", "*")

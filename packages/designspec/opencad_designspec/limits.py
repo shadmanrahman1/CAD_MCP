@@ -37,6 +37,10 @@ FAMILIES: frozenset[str] = frozenset(
         "device_stand",
         "flange",
         "pulley",
+        "fan",
+        "table_assembly",
+        "enclosure_lid",
+        "shaft_pulley",
     }
 )
 
@@ -52,5 +56,13 @@ COMPONENT_KINDS: frozenset[str] = frozenset(
         "ring_flange",
         "boss",
         "adapter",
+        "blade",
+        "leg",
+        "lid",
+        "guard",
+        "shaft",
+        "hub",
+        "motor_housing",
+        "base",
     }
 )

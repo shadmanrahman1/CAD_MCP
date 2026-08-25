@@ -52,8 +52,15 @@ class DiscreteExact:
 
 KERNEL_CONSTRUCTED_DIMENSION = AbsoluteTolerance(1e-6)
 DISCRETE_EXACT = DiscreteExact()
+ANGULAR_TOLERANCE_DEG = 0.01
 VOLUME_RELATIVE_TOLERANCE = 1e-6
 VOLUME_ABSOLUTE_FLOOR_MM3 = 1e-4
+
+
+def angular_difference_deg(a: float, b: float) -> float:
+    """Minimal circular difference between two angles in degrees, in [0,180]."""
+    diff = abs(a - b) % 360.0
+    return diff if diff <= 180.0 else 360.0 - diff
 
 
 def _normalize(value: float) -> float:

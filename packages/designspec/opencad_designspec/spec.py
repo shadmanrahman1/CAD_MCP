@@ -50,6 +50,14 @@ def _require_positive_mm(value: Any, key: str) -> float:
     return value
 
 
+def _require_positive_mm_allow_zero(value: Any, key: str) -> float:
+    if type(value) is not float or not math.isfinite(value):
+        raise ProtocolValidationError(f"{key} must be a finite float")
+    if not 0.0 <= value <= MAX_LINEAR_MM:
+        raise ProtocolValidationError(f"{key} is outside the bounded millimetre range")
+    return value
+
+
 def _require_parameter_name(value: str) -> str:
     if len(value) > MAX_PARAMETER_NAME_LENGTH or PARAMETER_NAME.fullmatch(value) is None:
         raise ProtocolValidationError(f"parameter name is invalid: {value!r}")
@@ -379,6 +387,92 @@ class ComponentCountAssertion:
         }
 
 
+@dataclass(frozen=True)
+class ComponentPresentAssertion:
+    target_component: str
+    assertion: str = "component_present"
+
+    @classmethod
+    def model_validate(cls, payload: Any) -> ComponentPresentAssertion:
+        mapping = ensure_mapping(payload, "ComponentPresentAssertion")
+        reject_unknown_fields(
+            mapping, {"assertion", "target_component"}, "ComponentPresentAssertion"
+        )
+        if require_string(mapping, "assertion") != "component_present":
+            raise ProtocolValidationError("assertion discriminator is invalid")
+        target = require_string(mapping, "target_component", max_length=MAX_PARAMETER_NAME_LENGTH)
+        if COMPONENT_ID.fullmatch(target) is None:
+            raise ProtocolValidationError(f"component target is invalid: {target!r}")
+        return cls(target_component=target)
+
+    def model_dump(self) -> dict[str, Any]:
+        return {"assertion": self.assertion, "target_component": self.target_component}
+
+
+@dataclass(frozen=True)
+class PartCenterRadiusAssertion:
+    target_component: str
+    radius_mm: float
+    assertion: str = "part_center_radius"
+
+    @classmethod
+    def model_validate(cls, payload: Any) -> PartCenterRadiusAssertion:
+        mapping = ensure_mapping(payload, "PartCenterRadiusAssertion")
+        reject_unknown_fields(
+            mapping,
+            {"assertion", "target_component", "radius_mm"},
+            "PartCenterRadiusAssertion",
+        )
+        if require_string(mapping, "assertion") != "part_center_radius":
+            raise ProtocolValidationError("assertion discriminator is invalid")
+        target = require_string(mapping, "target_component", max_length=MAX_PARAMETER_NAME_LENGTH)
+        if COMPONENT_ID.fullmatch(target) is None:
+            raise ProtocolValidationError(f"center target component is invalid: {target!r}")
+        return cls(
+            target_component=target,
+            radius_mm=_require_positive_mm_allow_zero(mapping.get("radius_mm"), "radius_mm"),
+        )
+
+    def model_dump(self) -> dict[str, Any]:
+        return {
+            "assertion": self.assertion,
+            "target_component": self.target_component,
+            "radius_mm": self.radius_mm,
+        }
+
+
+@dataclass(frozen=True)
+class AngularSpacingAssertion:
+    target_prefix: str
+    degrees: float
+    assertion: str = "angular_spacing"
+
+    @classmethod
+    def model_validate(cls, payload: Any) -> AngularSpacingAssertion:
+        mapping = ensure_mapping(payload, "AngularSpacingAssertion")
+        reject_unknown_fields(
+            mapping,
+            {"assertion", "target_prefix", "degrees"},
+            "AngularSpacingAssertion",
+        )
+        if require_string(mapping, "assertion") != "angular_spacing":
+            raise ProtocolValidationError("assertion discriminator is invalid")
+        prefix = require_string(mapping, "target_prefix", max_length=MAX_PARAMETER_NAME_LENGTH)
+        if COMPONENT_ID.fullmatch(prefix) is None:
+            raise ProtocolValidationError(f"angular prefix is invalid: {prefix!r}")
+        degrees = mapping.get("degrees")
+        if type(degrees) is not float or not math.isfinite(degrees) or not 0.0 < degrees < 360.0:
+            raise ProtocolValidationError("angular spacing must be finite degrees in (0,360)")
+        return cls(target_prefix=prefix, degrees=degrees)
+
+    def model_dump(self) -> dict[str, Any]:
+        return {
+            "assertion": self.assertion,
+            "target_prefix": self.target_prefix,
+            "degrees": self.degrees,
+        }
+
+
 Assertion = (
     BoundingBoxAssertion
     | HoleCountAssertion
@@ -388,6 +482,9 @@ Assertion = (
     | ComponentCountAssertion
     | CylindricalDiameterPresentAssertion
     | HoleCenterRadiusAssertion
+    | ComponentPresentAssertion
+    | PartCenterRadiusAssertion
+    | AngularSpacingAssertion
 )
 
 _ASSERTION_TYPES: Mapping[str, type] = {
@@ -399,6 +496,9 @@ _ASSERTION_TYPES: Mapping[str, type] = {
     "component_count": ComponentCountAssertion,
     "cylindrical_diameter_present": CylindricalDiameterPresentAssertion,
     "hole_center_radius": HoleCenterRadiusAssertion,
+    "component_present": ComponentPresentAssertion,
+    "part_center_radius": PartCenterRadiusAssertion,
+    "angular_spacing": AngularSpacingAssertion,
 }
 
 

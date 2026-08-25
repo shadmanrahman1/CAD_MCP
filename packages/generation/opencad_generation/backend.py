@@ -21,9 +21,11 @@ _out = {{"parts": {{}}, "holes": [], "holes_error": False}}
 for _name in {targets!r}:
     _shape = _cadforge_parts[_name]
     _bb = _shape.bounding_box()
+    _c = _bb.center()
     _out["parts"][_name] = {{
         "size": [float(_bb.size.X), float(_bb.size.Y), float(_bb.size.Z)],
         "volume": float(_shape.volume),
+        "center": [float(_c.X), float(_c.Y), float(_c.Z)],
     }}
 for _name in {targets!r}:
     _shape = _cadforge_parts[_name]

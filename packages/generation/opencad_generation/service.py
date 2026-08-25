@@ -449,14 +449,16 @@ class GenerationService:
 
         self._backend.generate_parts(
             source_text,
-            recipe.parts,
+            recipe.observable_parts(resolved),
             (
                 (assembly_target, step_absolute, "step"),
                 (assembly_target, stl_absolute, "stl"),
             ),
             validation_target=assembly_target,
         )
-        observation_targets = tuple(dict.fromkeys((*recipe.parts, assembly_target)))
+        observation_targets = tuple(
+            dict.fromkeys((*recipe.observable_parts(resolved), assembly_target))
+        )
         try:
             observations: GeometryObservations = self._backend.observe(
                 observation_targets, hole_target=assembly_target
@@ -533,6 +535,12 @@ class GenerationService:
             measurements={"verification_summary": report["summary"]},
             timestamp_utc=_utc_now_compact(),
             verification=verification_block,
+            assembly=(
+                recipe.assembly_metadata_of(resolved)
+                if getattr(recipe, "assembly_metadata_of", None) is not None
+                and recipe.assembly_metadata_of is not None
+                else None
+            ),
         )
         manifest_path = resolve_artifact_path(root, manifest_relative)
         write_manifest(manifest_path, manifest)

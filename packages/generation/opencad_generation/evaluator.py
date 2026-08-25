@@ -93,6 +93,12 @@ def _evaluate(planned: Any, observations: GeometryObservations) -> AssertionResu
         return _evaluate_cylinder_diameter(planned, observations)
     if kind == "hole_center_radius":
         return _evaluate_hole_center_radius(planned, observations)
+    if kind == "component_present_named":
+        return _evaluate_component_present(planned, observations)
+    if kind == "part_center_radius":
+        return _evaluate_part_center_radius(planned, observations)
+    if kind == "angular_spacing_prefix":
+        return _evaluate_angular_spacing(planned, observations)
     return _not_evaluable(planned, f"unsupported assertion kind: {kind}")
 
 
@@ -255,6 +261,86 @@ def _evaluate_hole_center_radius(
         tolerance=KERNEL_CONSTRUCTED_DIMENSION.model_dump(),
         absolute_error=worst,
         evidence_source="find_holes_center_radial_distance",
+    )
+
+
+def _evaluate_component_present(
+    planned: Any, observations: GeometryObservations
+) -> AssertionResult:
+    present = planned.target in observations.part_names
+    return AssertionResult(
+        assertion_id=planned.assertion_id,
+        kind=planned.kind,
+        target=planned.target,
+        status="pass" if present else "fail",
+        expected=dict(planned.expected),
+        actual={"present": present},
+        tolerance=DISCRETE_EXACT.model_dump(),
+        absolute_error=None if present else 1.0,
+        evidence_source="named_part_census",
+    )
+
+
+def _evaluate_part_center_radius(
+    planned: Any, observations: GeometryObservations
+) -> AssertionResult:
+    bbox = observations.bounding_boxes.get(planned.target)
+    if bbox is None:
+        return _missing_target(planned, planned.target)
+    radius = math.sqrt(bbox.center_x_mm**2 + bbox.center_y_mm**2)
+    deviation = KERNEL_CONSTRUCTED_DIMENSION.deviation(radius, planned.expected["radius_mm"])
+    passed = deviation <= KERNEL_CONSTRUCTED_DIMENSION.value_mm
+    return AssertionResult(
+        assertion_id=planned.assertion_id,
+        kind=planned.kind,
+        target=planned.target,
+        status="pass" if passed else "fail",
+        expected=dict(planned.expected),
+        actual={"center_radius_mm": radius},
+        tolerance=KERNEL_CONSTRUCTED_DIMENSION.model_dump(),
+        absolute_error=deviation,
+        evidence_source="world_bbox_center_radial_distance",
+    )
+
+
+def _evaluate_angular_spacing(planned: Any, observations: GeometryObservations) -> AssertionResult:
+    prefix = planned.expected["prefix"]
+    expected_deg = planned.expected["degrees"]
+    members = [
+        bbox
+        for name, bbox in sorted(observations.bounding_boxes.items())
+        if name.startswith(prefix)
+    ]
+    if len(members) < 2:
+        return _not_evaluable(
+            planned, f"angular spacing needs >=2 matching instances; found {len(members)}"
+        )
+    angles = sorted(
+        math.degrees(math.atan2(bb.center_y_mm, bb.center_x_mm)) % 360.0 for bb in members
+    )
+    worst = 0.0
+    for index in range(len(angles)):
+        next_angle = angles[(index + 1) % len(angles)]
+        step = next_angle - angles[index]
+        if step <= 0.0:
+            step += 360.0
+        deviation = abs(step - expected_deg)
+        if deviation > 180.0:
+            deviation = 360.0 - deviation
+        worst = max(worst, deviation)
+    from opencad_generation.tolerance import ANGULAR_TOLERANCE_DEG
+
+    passed = worst <= ANGULAR_TOLERANCE_DEG
+    return AssertionResult(
+        assertion_id=planned.assertion_id,
+        kind=planned.kind,
+        target=planned.target,
+        status="pass" if passed else "fail",
+        expected=dict(planned.expected),
+        actual={"instance_count": len(angles), "worst_deviation_deg": round(worst + 0.0, 9)},
+        tolerance={"mode": "absolute", "value": ANGULAR_TOLERANCE_DEG, "unit": "deg"},
+        absolute_error=worst,
+        evidence_source="world_bbox_center_angles_sorted_wraparound",
     )
 
 

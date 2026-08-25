@@ -22,15 +22,24 @@ class BoundingBoxObservation:
     length_mm: float
     width_mm: float
     height_mm: float
+    center_x_mm: float = 0.0
+    center_y_mm: float = 0.0
+    center_z_mm: float = 0.0
 
     @classmethod
     def from_payload(cls, target: str, payload: Any) -> BoundingBoxObservation:
         size = payload["size"]
+        if "center" not in payload:
+            raise ValueError("observation payload missing world bbox center")
+        center = payload["center"]
         return cls(
             target=target,
             length_mm=_clean(size[0]),
             width_mm=_clean(size[1]),
             height_mm=_clean(size[2]),
+            center_x_mm=_clean(center[0]),
+            center_y_mm=_clean(center[1]),
+            center_z_mm=_clean(center[2]),
         )
 
 

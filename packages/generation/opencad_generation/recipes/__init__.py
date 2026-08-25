@@ -21,11 +21,19 @@ class Recipe:
     origin: dict[str, str] = field(default_factory=dict)
     assembly_target: str = ""
     parts: tuple[str, ...] = ()
+    parts_for: Callable[[dict[str, float]], tuple[str, ...]] | None = None
     volume_of: Callable[[dict[str, float]], float] | None = None
+    kind: str = "part"
+    assembly_metadata_of: Callable[[dict[str, float]], dict] | None = None
 
     @property
     def catalog_id(self) -> str:
         return f"{self.recipe_id.split('/')[0]}@{self.version}"
+
+    def observable_parts(self, values: dict[str, float]) -> tuple[str, ...]:
+        if self.parts_for is not None:
+            return self.parts_for(values)
+        return self.parts
 
 
 _REGISTRY: dict[str, Recipe] = {}
@@ -84,6 +92,10 @@ for _recipe_module in (
     "device_stand",
     "electronics_enclosure",
     "phone_case",
+    "table_assembly",
+    "enclosure_lid",
+    "shaft_pulley",
+    "fan_assembly",
 ):
     import importlib
 

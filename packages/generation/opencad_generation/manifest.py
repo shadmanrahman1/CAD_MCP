@@ -55,6 +55,7 @@ def build_manifest(
     measurements: dict[str, Any],
     timestamp_utc: str,
     verification: dict[str, Any] | None = None,
+    assembly: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     manifest: dict[str, Any] = {
         "manifest_schema": MANIFEST_SCHEMA,
@@ -81,6 +82,8 @@ def build_manifest(
     }
     if verification is not None:
         manifest["verification"] = verification
+    if assembly is not None:
+        manifest["assembly"] = assembly
     return manifest
 
 
