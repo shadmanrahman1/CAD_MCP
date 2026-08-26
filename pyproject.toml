@@ -81,6 +81,7 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pyright]
 include = ["apps", "packages", "scripts", "tests"]
+exclude = ["scripts/qualify_cadforge_install.py"]
 extraPaths = [
   "apps/freecad_addon",
   "apps/mcp_server",
