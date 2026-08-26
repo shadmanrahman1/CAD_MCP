@@ -283,7 +283,6 @@ class ReadOnlyPublicService:
             and isinstance(status, ConnectedConnectionStatus)
             and "targeted_object_inspection" in status.capabilities
         )
-        generation_available = True
         availability = tuple(
             PublicToolAvailability(
                 name=name,
