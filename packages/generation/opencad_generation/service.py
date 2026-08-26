@@ -20,12 +20,21 @@ from opencad_generation.attempts import (
     write_attempt_index,
     write_attempt_record,
 )
+from opencad_generation.design_package import (
+    PACKAGE_MANIFEST_NAME,
+    generate_readme,
+    write_package_manifest,
+)
+from opencad_generation.design_package import (
+    build_inventory as build_inventory_safe,
+)
 from opencad_generation.errors import GenerationError, GenerationErrorCode
-from opencad_generation.hashing import design_spec_sha256, sha256_canonical, sha256_text
+from opencad_generation.hashing import design_spec_sha256, sha256_canonical
 from opencad_generation.manifest import (
     ArtifactRecord,
     build_manifest,
     sha256_file,
+    sha256_text,
     write_manifest,
 )
 from opencad_generation.observations import GeometryObservations
@@ -104,13 +113,27 @@ class GenerationService:
         recipe = recipes.select(spec)
         resolved = spec.validate_values(values) if values is not None else spec.default_values()
         source_text = recipe.build_source(spec, resolved)
-        return self._generate_from_source(
+        root = prepare_workspace(Path(workspace_root))
+        run_name = _timestamped_run_name(root, spec.design_id, recipe.assembly_target)
+        result = self._generate_from_source(
             spec=spec,
             recipe=recipe,
             resolved=resolved,
-            workspace_root=Path(workspace_root),
+            workspace_root=root,
             source_text=source_text,
+            run_hint=run_name,
         )
+        self._build_design_package(
+            spec=spec,
+            recipe=recipe,
+            resolved=resolved,
+            root=root,
+            run_name=run_name,
+            result=result,
+            status=result.status,
+            report_summary=result.verification.get("summary", {}),
+        )
+        return result
 
     def run_with_repair(
         self,
@@ -573,6 +596,112 @@ class GenerationService:
             previews=previews,
             overall_status=overall,
             report_sha256=sha256_bytes(report_bytes),
+        )
+
+    def _build_design_package(
+        self,
+        *,
+        spec: DesignSpec,
+        recipe: Recipe,
+        resolved: dict[str, float],
+        root: Path,
+        run_name: str,
+        result: GenerationResult,
+        status: str,
+        report_summary: dict[str, Any],
+    ) -> None:
+        import shutil
+
+        from opencad_designspec.spec import DesignSpec as _DS
+
+        from opencad_generation.design_package import (
+            canonical_json_bytes,
+        )
+
+        del _DS
+
+        versions = getattr(self._backend, "versions", None)
+        pkg_dir = resolve_artifact_path(root, f"package/{run_name}")
+        pkg_dir.mkdir(parents=True, exist_ok=True)
+
+        file_copies = [
+            (result.source_relative_path or "", "source/model.py"),
+        ]
+        for artifact in result.artifacts:
+            ext_map = {"step": "exports/design.step", "stl": "exports/design.stl"}
+            if artifact.kind in ext_map:
+                file_copies.append(
+                    (artifact.relative_path.replace("\\", "/"), ext_map[artifact.kind])
+                )
+        if result.report_relative_path:
+            file_copies.append(
+                (result.report_relative_path.replace("\\", "/"), "verification/report.json")
+            )
+        for src_rel, dest_rel in file_copies:
+            if not src_rel:
+                continue
+            src_abs = resolve_artifact_path(root, src_rel)
+            dst_abs = pkg_dir / dest_rel
+            dst_abs.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(str(src_abs), str(dst_abs))
+
+        designspec_canon = canonical_json_bytes(spec.model_dump())
+        ds_dir = pkg_dir / "design"
+        ds_dir.mkdir(parents=True, exist_ok=True)
+        (ds_dir / "designspec.json").write_bytes(designspec_canon)
+
+        for preview in result.previews:
+            prev_src = resolve_artifact_path(root, preview.relative_path)
+            prev_dst = pkg_dir / "previews" / Path(preview.relative_path).name
+            prev_dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(str(prev_src), str(prev_dst))
+
+        readme_text = generate_readme(
+            design_id=spec.design_id,
+            family=spec.family,
+            description=spec.description,
+            parameters=resolved,
+            status=status,
+            assertion_summary=report_summary,
+            export_files=[
+                {"relative_path": a.relative_path, "size_bytes": a.size_bytes}
+                for a in result.artifacts
+                if a.kind == "step"
+            ],
+            preview_views=[p.view for p in result.previews],
+        )
+        readme_path = pkg_dir / "README.md"
+        readme_path.write_bytes(readme_text.encode("utf-8"))
+
+        inventory: list[dict[str, str]] = [
+            {"role": "designspec", "relative_path": "design/designspec.json"},
+            {"role": "source", "relative_path": "source/model.py"},
+        ]
+        for artifact in result.artifacts:
+            role = {"step": "step", "stl": "stl"}.get(artifact.kind, "artifact")
+            pkg_rel = f"exports/design.{artifact.kind}"
+            inventory.append({"role": role, "relative_path": pkg_rel})
+        if result.report_relative_path:
+            inventory.append(
+                {"role": "verification_report", "relative_path": "verification/report.json"}
+            )
+        for preview in result.previews:
+            preview_name = Path(preview.relative_path).name
+            inventory.append({"role": "preview", "relative_path": f"previews/{preview_name}"})
+        inventory.append({"role": "readme", "relative_path": "README.md"})
+        final_inventory = build_inventory_safe(pkg_dir, inventory)
+
+        write_package_manifest(
+            pkg_dir / PACKAGE_MANIFEST_NAME,
+            design_id=spec.design_id,
+            recipe_id=recipe.recipe_id,
+            recipe_version=recipe.recipe_id.split("/")[-1] if "/" in recipe.recipe_id else "0.1",
+            status=status,
+            build123d_version=getattr(versions, "build123d_version", "") if versions else "",
+            ocp_version=getattr(versions, "ocp_version", "") if versions else "",
+            upstream_pin=getattr(versions, "upstream_pin", "") if versions else "",
+            inventory=final_inventory,
+            warnings=list(result.warnings),
         )
 
     def _render_previews(
