@@ -30,7 +30,7 @@ def test_codex_alpha_configuration_matches_current_stdio_contract() -> None:
     assert server["required"] is False
     assert server["startup_timeout_sec"] == 10
     assert server["tool_timeout_sec"] == 10
-    assert tuple(sorted(server["enabled_tools"])) == PUBLIC_TOOL_NAMES
+    assert tuple(sorted(server["enabled_tools"])) == tuple(sorted(PUBLIC_TOOL_NAMES))
     assert server["env_vars"] == [
         "OPENCAD_BRIDGE_HOST",
         "OPENCAD_BRIDGE_PORT",

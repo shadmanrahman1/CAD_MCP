@@ -20,4 +20,6 @@ enabled_tools = [
   "cadforge_list_objects",
   "cadforge_dependencies",
   "cadforge_inspect_object",
+  "cadforge_generation_capabilities",
+  "cadforge_generate",
 ]

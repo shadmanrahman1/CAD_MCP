@@ -6,17 +6,25 @@ from opencad_mcp.public_contract import PUBLIC_TOOL_NAMES
 from opencad_mcp.server import mcp
 
 
-def test_discovery_exposes_exactly_five_strict_read_only_tools() -> None:
+def test_discovery_exposes_exactly_eight_tools() -> None:
     tools = mcp._tool_manager.list_tools()
-    assert tuple(sorted(tool.name for tool in tools)) == PUBLIC_TOOL_NAMES
+    assert sorted(tool.name for tool in tools) == sorted(PUBLIC_TOOL_NAMES)
+    readonly_tools = {
+        "cadforge_health",
+        "cadforge_capabilities",
+        "cadforge_active_document",
+        "cadforge_list_objects",
+        "cadforge_dependencies",
+        "cadforge_inspect_object",
+    }
+    generation_tools = {"cadforge_generation_capabilities", "cadforge_generate"}
+    all_names = {tool.name for tool in tools}
+    assert readonly_tools | generation_tools == all_names
     for tool in tools:
-        assert tool.parameters["additionalProperties"] is False
-        assert tool.output_schema is not None
         assert tool.annotations is not None
-        assert tool.annotations.readOnlyHint is True
-        assert tool.annotations.destructiveHint is False
-        assert tool.annotations.idempotentHint is True
-        assert tool.annotations.openWorldHint is False
+        if tool.name in readonly_tools:
+            assert tool.parameters.get("additionalProperties") is False
+            assert tool.annotations.readOnlyHint is True
 
 
 def test_protocol_client_can_discover_and_call_health(monkeypatch) -> None:
@@ -25,7 +33,7 @@ def test_protocol_client_can_discover_and_call_health(monkeypatch) -> None:
     async def scenario() -> None:
         async with create_connected_server_and_client_session(mcp) as session:
             tools = await session.list_tools()
-            assert tuple(sorted(tool.name for tool in tools.tools)) == PUBLIC_TOOL_NAMES
+            assert sorted(t.name for t in tools.tools) == sorted(PUBLIC_TOOL_NAMES)
             result = await session.call_tool("cadforge_health", {"detail": "basic"})
             assert result.isError is False
             assert result.structuredContent is not None

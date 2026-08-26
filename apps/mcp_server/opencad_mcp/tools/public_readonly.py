@@ -283,11 +283,18 @@ class ReadOnlyPublicService:
             and isinstance(status, ConnectedConnectionStatus)
             and "targeted_object_inspection" in status.capabilities
         )
+        generation_available = True
         availability = tuple(
             PublicToolAvailability(
                 name=name,
                 available=(
-                    name in {"cadforge_health", "cadforge_capabilities"}
+                    name
+                    in {
+                        "cadforge_health",
+                        "cadforge_capabilities",
+                        "cadforge_generation_capabilities",
+                        "cadforge_generate",
+                    }
                     or (compatible and (name != "cadforge_inspect_object" or targeted_compatible))
                 ),
             )

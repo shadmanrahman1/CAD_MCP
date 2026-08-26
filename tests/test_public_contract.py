@@ -34,6 +34,8 @@ def test_public_surface_names_are_exact_and_stable() -> None:
         "cadforge_health",
         "cadforge_inspect_object",
         "cadforge_list_objects",
+        "cadforge_generation_capabilities",
+        "cadforge_generate",
     )
 
 

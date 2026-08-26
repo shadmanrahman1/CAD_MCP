@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 from collections.abc import Mapping
 from typing import Any
@@ -37,12 +38,20 @@ from opencad_mcp.public_contract import (
     ListObjectsInput,
     ListObjectsToolResult,
 )
+from opencad_mcp.tools.public_generation import (
+    GenerateDesignInput,
+    generate_design_public_tool,
+    generation_capabilities_public_tool,
+)
 from opencad_mcp.tools.public_readonly import (
     ReadOnlyPublicService,
     enforce_result_size,
     invalid_request_result,
     validate_input,
 )
+
+CADFORGE_GENERATION_CAPABILITIES = "cadforge_generation_capabilities"
+CADFORGE_GENERATE = "cadforge_generate"
 
 LOGGER = logging.getLogger("cadforge.mcp")
 READ_ONLY_ANNOTATIONS = ToolAnnotations(
@@ -277,6 +286,76 @@ def cadforge_inspect_object(object_ref: Any, *, ctx: Context) -> InspectObjectCa
     return _call_result(result)
 
 
+_WRITE_ANNOTATIONS = ToolAnnotations(
+    readOnlyHint=False,
+    destructiveHint=False,
+    idempotentHint=False,
+)
+
+
+@mcp.tool(
+    name=CADFORGE_GENERATION_CAPABILITIES,
+    title="Discover CADForge generation capabilities",
+    description=(
+        "List validated parametric recipes and assemblies available for generation. "
+        "Returns recipe IDs, versions, parameters, units, descriptions, and provenance."
+    ),
+    annotations=READ_ONLY_ANNOTATIONS,
+    structured_output=True,
+)
+def cadforge_generation_capabilities(*, ctx: Context) -> CallToolResult:
+    result = generation_capabilities_public_tool(
+        {},
+        request_id=_correlation_id(ctx.request_id),
+    )
+    total = result.data.total if result.data is not None else 0
+    return CallToolResult(
+        content=[TextContent(type="text", text=f"{result.tool}; {total} recipes")],
+        structuredContent=result.model_dump(mode="json", by_alias=True),
+        isError=not result.ok,
+    )
+
+
+@mcp.tool(
+    name=CADFORGE_GENERATE,
+    title="Generate parametric CAD design",
+    description=(
+        "Submit a DesignSpec for parametric CAD generation. "
+        "CADForge selects the validated recipe, generates real B-Rep geometry, "
+        "numerically verifies it against declared assertions, produces previews "
+        "and a self-contained design package. Requires build123d/OCP runtime."
+    ),
+    annotations=_WRITE_ANNOTATIONS,
+    structured_output=True,
+)
+def cadforge_generate(
+    design_spec: Any,
+    values: Any = None,
+    *,
+    ctx: Context,
+) -> CallToolResult:
+    from opencad_mcp.tools.public_generation import generate_design_public_tool
+
+    payload: dict[str, Any] = {"design_spec": design_spec}
+    if values is not None:
+        payload["values"] = values
+    result = generate_design_public_tool(
+        payload,
+        request_id=_correlation_id(ctx.request_id),
+    )
+    data_text = ""
+    if result.ok and result.data is not None:
+        data_text = (
+            f"{result.data.design_id}: {result.data.status} "
+            f"({json.dumps(result.data.verification_summary)})"
+        )
+    return CallToolResult(
+        content=[TextContent(type="text", text=data_text or f"{result.tool} completed")],
+        structuredContent=result.model_dump(mode="json", by_alias=True),
+        isError=not result.ok,
+    )
+
+
 def _raw_arguments(ctx: Context, parsed: dict[str, Any]) -> dict[str, Any]:
     request = ctx.request_context.request
     params = getattr(request, "params", None)
@@ -338,6 +417,7 @@ for _tool_name, _input_model in (
     (CADFORGE_LIST_OBJECTS, ListObjectsInput),
     (CADFORGE_DEPENDENCIES, DependenciesInput),
     (CADFORGE_INSPECT_OBJECT, InspectObjectInput),
+    (CADFORGE_GENERATE, GenerateDesignInput),
 ):
     _freeze_input_schema(_tool_name, _input_model)
 
@@ -362,6 +442,28 @@ async def _dispatch_public_call(
         return _call_result(dependencies_public_tool(arguments, request_id=request_id))
     if tool_name == CADFORGE_INSPECT_OBJECT:
         return _call_result(inspect_object_public_tool(arguments, request_id=request_id))
+    if tool_name == CADFORGE_GENERATE:
+        result = generate_design_public_tool(arguments, request_id=request_id)
+        return CallToolResult(
+            content=[
+                TextContent(
+                    type="text", text=json.dumps(result.model_dump(mode="json", by_alias=True))
+                )
+            ],
+            structuredContent=result.model_dump(mode="json", by_alias=True),
+            isError=not result.ok,
+        )
+    if tool_name == CADFORGE_GENERATION_CAPABILITIES:
+        result = generation_capabilities_public_tool(arguments, request_id=request_id)
+        return CallToolResult(
+            content=[
+                TextContent(
+                    type="text", text=json.dumps(result.model_dump(mode="json", by_alias=True))
+                )
+            ],
+            structuredContent=result.model_dump(mode="json", by_alias=True),
+            isError=not result.ok,
+        )
     return CallToolResult(
         content=[TextContent(type="text", text="Unknown CADForge public tool.")],
         isError=True,
