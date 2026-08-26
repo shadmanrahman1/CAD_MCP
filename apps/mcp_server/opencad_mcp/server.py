@@ -52,6 +52,7 @@ from opencad_mcp.tools.public_readonly import (
 
 CADFORGE_GENERATION_CAPABILITIES = "cadforge_generation_capabilities"
 CADFORGE_GENERATE = "cadforge_generate"
+CADFORGE_HIERARCHY = "cadforge_hierarchy"
 
 LOGGER = logging.getLogger("cadforge.mcp")
 READ_ONLY_ANNOTATIONS = ToolAnnotations(
@@ -356,6 +357,69 @@ def cadforge_generate(
     )
 
 
+@mcp.tool(
+    name=CADFORGE_HIERARCHY,
+    title="Inspect FreeCAD document hierarchy",
+    description=(
+        "Return the bounded containment hierarchy of the active FreeCAD document. "
+        "Shows App::Part, PartDesign::Body, Group, and standalone object structure "
+        "separately from the computational dependency graph. Read-only."
+    ),
+    annotations=READ_ONLY_ANNOTATIONS,
+    structured_output=True,
+)
+def cadforge_hierarchy(*, ctx: Context) -> CallToolResult:
+    result = hierarchy_public_tool(
+        {},
+        request_id=_correlation_id(ctx.request_id),
+    )
+    text = json.dumps(result, ensure_ascii=False)[:4096]
+    return CallToolResult(
+        content=[TextContent(type="text", text=text)],
+        structuredContent=result,
+        isError=False,
+    )
+
+
+def hierarchy_public_tool(
+    payload: dict[str, Any],
+    *,
+    request_id: str,
+) -> dict[str, Any]:
+    """Extract bounded document hierarchy using lifecycle-safe identities."""
+    try:
+        from opencad_freecad_adapter.hierarchy_adapter import extract_hierarchy
+    except ImportError:
+        return {
+            "tool": CADFORGE_HIERARCHY,
+            "request_id": request_id,
+            "ok": False,
+            "error": {"code": "NO_ACTIVE_DOCUMENT", "message": "FreeCAD not available"},
+        }
+
+    import FreeCAD  # noqa: PLC0415
+
+    doc = FreeCAD.ActiveDocument
+    if doc is None:
+        return {
+            "tool": CADFORGE_HIERARCHY,
+            "request_id": request_id,
+            "ok": False,
+            "error": {"code": "NO_ACTIVE_DOCUMENT", "message": "no active document"},
+        }
+
+    object_id_map: dict[int, str] = {}
+    for index, obj in enumerate(doc.Objects):
+        object_id_map[id(obj)] = f"obj_{index:06d}"
+
+    hierarchy = extract_hierarchy(doc, object_id_map)
+    return {
+        "tool": CADFORGE_HIERARCHY,
+        "request_id": request_id,
+        **hierarchy,
+    }
+
+
 def _raw_arguments(ctx: Context, parsed: dict[str, Any]) -> dict[str, Any]:
     request = ctx.request_context.request
     params = getattr(request, "params", None)
@@ -463,6 +527,17 @@ async def _dispatch_public_call(
             ],
             structuredContent=result.model_dump(mode="json", by_alias=True),
             isError=not result.ok,
+        )
+    if tool_name == CADFORGE_HIERARCHY:
+        hierarchy_result = hierarchy_public_tool(arguments, request_id=request_id)
+        return CallToolResult(
+            content=[
+                TextContent(
+                    type="text", text=json.dumps(hierarchy_result, ensure_ascii=False)[:4096]
+                )
+            ],
+            structuredContent=hierarchy_result,
+            isError=False,
         )
     return CallToolResult(
         content=[TextContent(type="text", text="Unknown CADForge public tool.")],

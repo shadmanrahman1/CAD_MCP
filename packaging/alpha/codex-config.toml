@@ -22,4 +22,5 @@ enabled_tools = [
   "cadforge_inspect_object",
   "cadforge_generation_capabilities",
   "cadforge_generate",
+  "cadforge_hierarchy",
 ]

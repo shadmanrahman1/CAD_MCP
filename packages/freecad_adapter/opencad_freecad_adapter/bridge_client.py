@@ -185,6 +185,26 @@ class BridgeClient:
             response_model=DependencyGraphSummary,
         )
 
+    def get_dependency_graph(
+        self,
+        *,
+        request_id: str | None = None,
+    ) -> Any:
+        return self._call_inspection(
+            "document.get_dependency_graph",
+            request_id=request_id or "hierarchy",
+        )
+
+    def get_hierarchy(
+        self,
+        *,
+        request_id: str | None = None,
+    ) -> Any:
+        return self._call_inspection(
+            "document.hierarchy",
+            request_id=request_id or "hierarchy",
+        )
+
     def inspect_object(
         self,
         *,

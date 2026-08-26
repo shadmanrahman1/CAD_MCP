@@ -294,6 +294,7 @@ class ReadOnlyPublicService:
                         "cadforge_capabilities",
                         "cadforge_generation_capabilities",
                         "cadforge_generate",
+                        "cadforge_hierarchy",
                     }
                     or (compatible and (name != "cadforge_inspect_object" or targeted_compatible))
                 ),

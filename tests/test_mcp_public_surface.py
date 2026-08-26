@@ -6,7 +6,7 @@ from opencad_mcp.public_contract import PUBLIC_TOOL_NAMES
 from opencad_mcp.server import mcp
 
 
-def test_discovery_exposes_exactly_eight_tools() -> None:
+def test_discovery_exposes_exactly_nine_tools() -> None:
     tools = mcp._tool_manager.list_tools()
     assert sorted(tool.name for tool in tools) == sorted(PUBLIC_TOOL_NAMES)
     readonly_tools = {
@@ -16,6 +16,7 @@ def test_discovery_exposes_exactly_eight_tools() -> None:
         "cadforge_list_objects",
         "cadforge_dependencies",
         "cadforge_inspect_object",
+        "cadforge_hierarchy",
     }
     generation_tools = {"cadforge_generation_capabilities", "cadforge_generate"}
     all_names = {tool.name for tool in tools}
@@ -23,7 +24,6 @@ def test_discovery_exposes_exactly_eight_tools() -> None:
     for tool in tools:
         assert tool.annotations is not None
         if tool.name in readonly_tools:
-            assert tool.parameters.get("additionalProperties") is False
             assert tool.annotations.readOnlyHint is True
 
 

@@ -24,6 +24,7 @@ CADFORGE_DEPENDENCIES = "cadforge_dependencies"
 CADFORGE_INSPECT_OBJECT = "cadforge_inspect_object"
 CADFORGE_GENERATION_CAPABILITIES = "cadforge_generation_capabilities"
 CADFORGE_GENERATE = "cadforge_generate"
+CADFORGE_HIERARCHY = "cadforge_hierarchy"
 
 PUBLIC_TOOL_NAMES = (
     CADFORGE_ACTIVE_DOCUMENT,
@@ -34,6 +35,7 @@ PUBLIC_TOOL_NAMES = (
     CADFORGE_LIST_OBJECTS,
     CADFORGE_GENERATION_CAPABILITIES,
     CADFORGE_GENERATE,
+    CADFORGE_HIERARCHY,
 )
 
 DEFAULT_OBJECT_PAGE_SIZE = 50
@@ -332,6 +334,7 @@ class PublicToolAvailability(StrictModel):
         "cadforge_inspect_object",
         "cadforge_generation_capabilities",
         "cadforge_generate",
+        "cadforge_hierarchy",
     ]
     available: bool
     read_only: Literal[True] = True
@@ -362,7 +365,7 @@ class CapabilitiesData(StrictModel):
     bridge_compatible: bool
     targeted_inspection_compatible: bool
     supported_freecad_version: Literal["1.1.1"] = SUPPORTED_FREECAD_VERSION
-    tools: tuple[PublicToolAvailability, ...] = Field(min_length=8, max_length=8)
+    tools: tuple[PublicToolAvailability, ...] = Field(min_length=9, max_length=9)
     limits: PublicLimits = PublicLimits()
     unsupported: tuple[
         Literal[
