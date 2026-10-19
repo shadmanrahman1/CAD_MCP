@@ -1,0 +1,21 @@
+# CADForge
+
+> MCP server that lets AI agents generate, verify and inspect 3D CAD (parametric recipes + declarative CSG, STEP/STL/FCStd output, 3D-printability analysis, read-only FreeCAD inspection). All dimensions are explicit mm/deg. No arbitrary code execution.
+
+## Start here
+- [README](README.md): install, client config, tool list
+- [Agent guide](docs/agent-guide.md): workflow, schemas, error codes, a paste-in prompt
+- [Troubleshooting](docs/troubleshooting.md)
+
+## Install and run (stdio MCP server)
+- `uv sync --extra generation`
+- command: `uv run --directory <repo> opencad-mcp`
+- self-check: `uv run cadforge doctor`
+
+## Tools
+cadforge_generate, cadforge_generation_capabilities, cadforge_health, cadforge_capabilities, cadforge_active_document, cadforge_list_objects, cadforge_inspect_object, cadforge_dependencies, cadforge_hierarchy
+
+## Rules for agents
+- Success means `data.status == "GENERATED_AND_VERIFIED"`; tool execution alone is not success.
+- Unknown input fields are rejected; read `error.message`.
+- Never fabricate FreeCAD object references; get them from cadforge_list_objects.

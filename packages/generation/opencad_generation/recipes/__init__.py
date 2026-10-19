@@ -96,6 +96,7 @@ for _recipe_module in (
     "enclosure_lid",
     "shaft_pulley",
     "fan_assembly",
+    "cyberdeck_enclosure",
 ):
     import importlib
 

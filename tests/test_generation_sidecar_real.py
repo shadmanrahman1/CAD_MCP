@@ -222,6 +222,7 @@ def test_real_sidecar_refuses_filesystem_and_network(tmp_path: Path) -> None:
 
 def test_real_sidecar_bracket_observation_payload_precision(tmp_path: Path) -> None:
     workspace = tmp_path / "ws-prec"
+    workspace.mkdir(parents=True, exist_ok=True)
     backend = Build123dMcpBackend(sidecar_config_for(Path(_SIDECAR), workspace))
     backend.start()
     try:

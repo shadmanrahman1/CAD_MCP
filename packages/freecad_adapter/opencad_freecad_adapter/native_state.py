@@ -41,7 +41,7 @@ def capture_object_state(
     for key in _FP_PROPERTY_KEYS:
         if key in properties:
             val = properties[key]
-            if isinstance(val, (int, float)) and math_is_finite(val):
+            if isinstance(val, int | float) and math_is_finite(val):
                 safe_props[key] = val
             elif isinstance(val, str):
                 safe_props[key] = val[:200]

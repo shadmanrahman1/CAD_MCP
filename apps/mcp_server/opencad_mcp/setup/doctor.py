@@ -99,13 +99,16 @@ ADDON_REQUIRED_FILES = (
     "opencad_protocol/envelope.py",
     "opencad_protocol/errors.py",
     "opencad_protocol/handshake.py",
+    "opencad_protocol/hierarchy.py",
     "opencad_protocol/identity.py",
     "opencad_protocol/inspection.py",
     "opencad_protocol/inspection_errors.py",
     "opencad_protocol/limits.py",
     "opencad_protocol/object_listing.py",
     "opencad_protocol/object_inspection.py",
+    "opencad_protocol/preconditions.py",
     "opencad_protocol/security.py",
+    "opencad_protocol/transaction.py",
     "opencad_protocol/validation.py",
 )
 BUNDLE_REQUIRED_STATIC_PATHS = frozenset(

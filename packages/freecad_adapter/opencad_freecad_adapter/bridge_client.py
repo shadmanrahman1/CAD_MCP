@@ -77,6 +77,7 @@ _READ_ONLY_METHODS = frozenset(
         DOCUMENT_GET_ACTIVE_METHOD,
         DOCUMENT_LIST_OBJECTS_METHOD,
         DOCUMENT_GET_DEPENDENCY_GRAPH_METHOD,
+        "document.hierarchy",
         OBJECT_INSPECT_METHOD,
     }
 )
@@ -185,24 +186,17 @@ class BridgeClient:
             response_model=DependencyGraphSummary,
         )
 
-    def get_dependency_graph(
-        self,
-        *,
-        request_id: str | None = None,
-    ) -> Any:
-        return self._call_inspection(
-            "document.get_dependency_graph",
-            request_id=request_id or "hierarchy",
-        )
-
     def get_hierarchy(
         self,
         *,
         request_id: str | None = None,
     ) -> Any:
+        from opencad_protocol.hierarchy import HierarchyResult
+
         return self._call_inspection(
-            "document.hierarchy",
+            method="document.hierarchy",
             request_id=request_id or "hierarchy",
+            response_model=HierarchyResult,
         )
 
     def inspect_object(

@@ -31,12 +31,12 @@ def test_public_surface_names_are_exact_and_stable() -> None:
         "cadforge_active_document",
         "cadforge_capabilities",
         "cadforge_dependencies",
+        "cadforge_generate",
+        "cadforge_generation_capabilities",
         "cadforge_health",
+        "cadforge_hierarchy",
         "cadforge_inspect_object",
         "cadforge_list_objects",
-        "cadforge_generation_capabilities",
-        "cadforge_generate",
-        "cadforge_hierarchy",
     )
 
 

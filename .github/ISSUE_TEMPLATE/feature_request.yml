@@ -1,0 +1,28 @@
+name: Feature Request
+description: Suggest an idea or new CAD capability for CADForge
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: We welcome feature requests, new recipe ideas, and CAD workflow enhancements!
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: Is your feature request related to a problem or specific agent workflow?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution / Design
+      description: Describe what you would like CADForge to support (e.g. a new recipe family, CSG operation, or CAD-IR primitive).
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any alternative solutions or workarounds you've explored.
+    validations:
+      required: false

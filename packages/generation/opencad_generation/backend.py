@@ -485,6 +485,52 @@ class Build123dMcpBackend:
             )
         return tuple(present), measurements, volumes
 
+    def import_cad_file(self, path: Path, name: str = "") -> dict[str, Any]:
+        """Import a STEP, STL, or 3MF file into the sidecar session."""
+        controller = self._require_controller()
+        absolute = Path(path)
+        if not absolute.is_absolute():
+            raise GenerationError(
+                GenerationErrorCode.WORKSPACE_ESCAPE,
+                "import paths must be resolved absolutes under the workspace",
+            )
+        text = controller.call_tool(
+            "import_cad_file",
+            {"path": str(absolute), "name": name},
+            timeout_s=self._config.request_timeout_s,
+        )
+        return _embedded_json(text)
+
+    def find_holes_part(self, name: str) -> dict[str, Any]:
+        """Recognize holes and hole patterns on a named session part."""
+        controller = self._require_controller()
+        text = controller.call_tool(
+            "find_holes",
+            {"object_name": name},
+            timeout_s=self._config.request_timeout_s,
+        )
+        return _embedded_json(text)
+
+    def find_bosses_part(self, name: str) -> dict[str, Any]:
+        """Recognize cylindrical bosses on a named session part."""
+        controller = self._require_controller()
+        text = controller.call_tool(
+            "find_bosses",
+            {"object_name": name},
+            timeout_s=self._config.request_timeout_s,
+        )
+        return _embedded_json(text)
+
+    def compare_parts(self, a: str, b: str, kind: str = "shape") -> dict[str, Any]:
+        """Compare two named session shapes (shape/fit/align)."""
+        controller = self._require_controller()
+        text = controller.call_tool(
+            "compare",
+            {"a": a, "b": b, "kind": kind},
+            timeout_s=self._config.request_timeout_s,
+        )
+        return _embedded_json(text)
+
     def _require_controller(self) -> SidecarProcessController:
         if self._controller is None:
             raise GenerationError(

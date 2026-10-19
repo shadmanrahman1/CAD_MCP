@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from mcp.server.fastmcp import Context, FastMCP
-from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
 from opencad_mcp.health import build_health_check
 from opencad_mcp.public_contract import (
@@ -40,6 +40,7 @@ from opencad_mcp.public_contract import (
 )
 from opencad_mcp.tools.public_generation import (
     GenerateDesignInput,
+    GenerationCapabilitiesInput,
     generate_design_public_tool,
     generation_capabilities_public_tool,
 )
@@ -65,8 +66,10 @@ READ_ONLY_ANNOTATIONS = ToolAnnotations(
 mcp = FastMCP(
     "CADForge",
     instructions=(
-        "CADForge 006G exposes exactly six bounded read-only FreeCAD inspection tools. "
-        "Mutation, arbitrary Python, arbitrary property access, import, and export are unavailable."
+        "CADForge exposes nine bounded MCP tools: seven read-only FreeCAD inspection tools "
+        "(health, capabilities, active_document, list_objects, dependencies, inspect_object, "
+        "hierarchy) and two parametric 3D CAD generation and reverse-engineering tools "
+        "(generation_capabilities, generate). Arbitrary Python execution is never exposed."
     ),
     log_level="WARNING",
 )
@@ -298,15 +301,26 @@ _WRITE_ANNOTATIONS = ToolAnnotations(
     name=CADFORGE_GENERATION_CAPABILITIES,
     title="Discover CADForge generation capabilities",
     description=(
-        "List validated parametric recipes and assemblies available for generation. "
-        "Returns recipe IDs, versions, parameters, units, descriptions, and provenance."
+        "List validated parametric recipes and assemblies available for generation, "
+        "including default parameters, ready-to-run example_design_spec payloads, and "
+        "optional STEP/STL reverse-engineering via inspect_step_path."
     ),
     annotations=READ_ONLY_ANNOTATIONS,
     structured_output=True,
 )
-def cadforge_generation_capabilities(*, ctx: Context) -> CallToolResult:
+def cadforge_generation_capabilities(
+    recipe_id: Any = None,
+    inspect_step_path: Any = None,
+    *,
+    ctx: Context,
+) -> CallToolResult:
+    parsed: dict[str, Any] = {}
+    if recipe_id is not None:
+        parsed["recipe_id"] = recipe_id
+    if inspect_step_path is not None:
+        parsed["inspect_step_path"] = inspect_step_path
     result = generation_capabilities_public_tool(
-        {},
+        _raw_arguments(ctx, parsed),
         request_id=_correlation_id(ctx.request_id),
     )
     total = result.data.total if result.data is not None else 0
@@ -321,40 +335,79 @@ def cadforge_generation_capabilities(*, ctx: Context) -> CallToolResult:
     name=CADFORGE_GENERATE,
     title="Generate parametric CAD design",
     description=(
-        "Submit a DesignSpec for parametric CAD generation. "
-        "CADForge selects the validated recipe, generates real B-Rep geometry, "
-        "numerically verifies it against declared assertions, produces previews "
-        "and a self-contained design package. Requires build123d/OCP runtime."
+        "Submit a DesignSpec or declarative multi-part CSG specification (csg_parts) "
+        "for 3D CAD generation. CADForge builds real B-Rep geometry, numerically verifies "
+        "assertions, computes 3D printability & DFM reports, renders multi-angle shaded "
+        "previews, exports STEP/STL/.FCStd packages, and can launch the 3D assembly "
+        "visibly inside FreeCAD 1.1 on the user's desktop."
     ),
     annotations=_WRITE_ANNOTATIONS,
     structured_output=True,
 )
 def cadforge_generate(
-    design_spec: Any,
+    design_spec: Any = None,
     values: Any = None,
+    reference_step_path: Any = None,
+    csg_parts: Any = None,
+    analyze_printability: Any = True,
+    export_fcstd: Any = False,
+    open_in_freecad_gui: Any = False,
+    include_preview_images: Any = False,
     *,
     ctx: Context,
 ) -> CallToolResult:
     from opencad_mcp.tools.public_generation import generate_design_public_tool
 
-    payload: dict[str, Any] = {"design_spec": design_spec}
+    payload: dict[str, Any] = {}
+    if design_spec is not None:
+        payload["design_spec"] = design_spec
     if values is not None:
         payload["values"] = values
+    if reference_step_path is not None:
+        payload["reference_step_path"] = reference_step_path
+    if csg_parts is not None:
+        payload["csg_parts"] = csg_parts
+    if analyze_printability is not True:
+        payload["analyze_printability"] = analyze_printability
+    if export_fcstd is not False:
+        payload["export_fcstd"] = export_fcstd
+    if open_in_freecad_gui is not False:
+        payload["open_in_freecad_gui"] = open_in_freecad_gui
+    if include_preview_images is not False:
+        payload["include_preview_images"] = include_preview_images
     result = generate_design_public_tool(
-        payload,
+        _raw_arguments(ctx, payload),
         request_id=_correlation_id(ctx.request_id),
     )
-    data_text = ""
-    if result.ok and result.data is not None:
-        data_text = (
-            f"{result.data.design_id}: {result.data.status} "
-            f"({json.dumps(result.data.verification_summary)})"
+    return _format_generate_call_result(result)
+
+
+def _format_generate_call_result(result: Any) -> CallToolResult:
+    content_items: list[Any] = [
+        TextContent(
+            type="text",
+            text=json.dumps(result.model_dump(mode="json", by_alias=True)),
         )
+    ]
+    if result.ok and result.data is not None:
+        for img in getattr(result.data, "inline_previews_base64", ()):
+            if isinstance(img, dict) and img.get("data_base64"):
+                content_items.append(
+                    ImageContent(
+                        type="image",
+                        data=str(img["data_base64"]),
+                        mimeType=str(img.get("mime_type", "image/png")),
+                    )
+                )
     return CallToolResult(
-        content=[TextContent(type="text", text=data_text or f"{result.tool} completed")],
+        content=content_items,
         structuredContent=result.model_dump(mode="json", by_alias=True),
         isError=not result.ok,
     )
+
+
+class HierarchyInput(CapabilitiesInput):
+    """Strict empty input schema for cadforge_hierarchy."""
 
 
 @mcp.tool(
@@ -370,14 +423,14 @@ def cadforge_generate(
 )
 def cadforge_hierarchy(*, ctx: Context) -> CallToolResult:
     result = hierarchy_public_tool(
-        {},
+        _raw_arguments(ctx, {}),
         request_id=_correlation_id(ctx.request_id),
     )
     text = json.dumps(result, ensure_ascii=False)[:4096]
     return CallToolResult(
         content=[TextContent(type="text", text=text)],
         structuredContent=result,
-        isError=False,
+        isError=not bool(result.get("ok", False)),
     )
 
 
@@ -386,42 +439,113 @@ def hierarchy_public_tool(
     *,
     request_id: str,
 ) -> dict[str, Any]:
-    """Extract bounded document hierarchy using lifecycle-safe identities."""
+    """Extract bounded document hierarchy using in-process FreeCAD or the local bridge."""
     try:
+        validate_input(HierarchyInput, payload)
+    except ValueError:
+        return {
+            "tool": CADFORGE_HIERARCHY,
+            "request_id": request_id,
+            "ok": False,
+            "error": {
+                "code": "INVALID_REQUEST",
+                "message": "The public tool request is invalid.",
+            },
+        }
+
+    try:
+        import FreeCAD  # type: ignore[import-not-found]  # noqa: PLC0415
         from opencad_freecad_adapter.hierarchy_adapter import extract_hierarchy
     except ImportError:
+        FreeCAD = None  # type: ignore[assignment]
+        extract_hierarchy = None  # type: ignore[assignment]
+
+    if FreeCAD is not None and extract_hierarchy is not None:
+        doc = getattr(FreeCAD, "ActiveDocument", None)
+        if doc is None:
+            return {
+                "tool": CADFORGE_HIERARCHY,
+                "request_id": request_id,
+                "ok": False,
+                "error": {"code": "NO_ACTIVE_DOCUMENT", "message": "no active document"},
+            }
+
+        object_id_map: dict[int, str] = {}
+        for index, obj in enumerate(doc.Objects):
+            object_id_map[id(obj)] = f"obj_{index:06d}"
+
+        hierarchy = extract_hierarchy(doc, object_id_map)
         return {
             "tool": CADFORGE_HIERARCHY,
             "request_id": request_id,
-            "ok": False,
-            "error": {"code": "NO_ACTIVE_DOCUMENT", "message": "FreeCAD not available"},
+            "ok": True,
+            **hierarchy,
         }
 
-    import FreeCAD  # noqa: PLC0415
+    # Fallback: query the authenticated FreeCAD bridge if configured
+    try:
+        from opencad_freecad_adapter import BridgeClient, get_bridge_settings
+        from opencad_freecad_adapter.hierarchy_adapter import classify_role
 
-    doc = FreeCAD.ActiveDocument
-    if doc is None:
-        return {
-            "tool": CADFORGE_HIERARCHY,
-            "request_id": request_id,
-            "ok": False,
-            "error": {"code": "NO_ACTIVE_DOCUMENT", "message": "no active document"},
-        }
+        settings = get_bridge_settings()
+        client = BridgeClient(settings)
+        try:
+            outcome = client.get_hierarchy(request_id=request_id)
+            if outcome.error is None and outcome.value is not None:
+                return {
+                    "tool": CADFORGE_HIERARCHY,
+                    "request_id": request_id,
+                    "ok": True,
+                    **outcome.value.model_dump(),
+                }
+        except Exception:  # noqa: BLE001
+            pass
 
-    object_id_map: dict[int, str] = {}
-    for index, obj in enumerate(doc.Objects):
-        object_id_map[id(obj)] = f"obj_{index:06d}"
+        listed = client.list_objects(request_id=request_id)
+        if listed.error is None and listed.value is not None:
+            nodes = []
+            root_ids = []
+            for item in listed.value.objects:
+                nodes.append(
+                    {
+                        "object_id": str(item.object_id),
+                        "internal_name": item.internal_name,
+                        "type_id": item.type_id,
+                        "role": classify_role(item.type_id),
+                        "children": [],
+                    }
+                )
+                root_ids.append(item.internal_name)
+            return {
+                "tool": CADFORGE_HIERARCHY,
+                "request_id": request_id,
+                "ok": True,
+                "schema_version": "cadforge.hierarchy/0.1",
+                "document_ref": str(listed.value.document_id),
+                "nodes": nodes,
+                "edges": [],
+                "root_ids": root_ids,
+                "total_objects": listed.value.page.returned_count,
+                "truncated": listed.value.truncation.truncated,
+            }
+    except Exception:  # noqa: BLE001
+        pass
 
-    hierarchy = extract_hierarchy(doc, object_id_map)
     return {
         "tool": CADFORGE_HIERARCHY,
         "request_id": request_id,
-        **hierarchy,
+        "ok": False,
+        "error": {"code": "NO_ACTIVE_DOCUMENT", "message": "FreeCAD not available"},
     }
 
 
-def _raw_arguments(ctx: Context, parsed: dict[str, Any]) -> dict[str, Any]:
-    request = ctx.request_context.request
+def _raw_arguments(ctx: Context | None, parsed: dict[str, Any]) -> dict[str, Any]:
+    if ctx is None:
+        return parsed
+    try:
+        request = ctx.request_context.request
+    except (AttributeError, LookupError, RuntimeError, ValueError):
+        return parsed
     params = getattr(request, "params", None)
     arguments = getattr(params, "arguments", None)
     if isinstance(arguments, Mapping):
@@ -481,7 +605,9 @@ for _tool_name, _input_model in (
     (CADFORGE_LIST_OBJECTS, ListObjectsInput),
     (CADFORGE_DEPENDENCIES, DependenciesInput),
     (CADFORGE_INSPECT_OBJECT, InspectObjectInput),
+    (CADFORGE_GENERATION_CAPABILITIES, GenerationCapabilitiesInput),
     (CADFORGE_GENERATE, GenerateDesignInput),
+    (CADFORGE_HIERARCHY, HierarchyInput),
 ):
     _freeze_input_schema(_tool_name, _input_model)
 
@@ -508,15 +634,8 @@ async def _dispatch_public_call(
         return _call_result(inspect_object_public_tool(arguments, request_id=request_id))
     if tool_name == CADFORGE_GENERATE:
         result = generate_design_public_tool(arguments, request_id=request_id)
-        return CallToolResult(
-            content=[
-                TextContent(
-                    type="text", text=json.dumps(result.model_dump(mode="json", by_alias=True))
-                )
-            ],
-            structuredContent=result.model_dump(mode="json", by_alias=True),
-            isError=not result.ok,
-        )
+        return _format_generate_call_result(result)
+
     if tool_name == CADFORGE_GENERATION_CAPABILITIES:
         result = generation_capabilities_public_tool(arguments, request_id=request_id)
         return CallToolResult(
@@ -537,7 +656,7 @@ async def _dispatch_public_call(
                 )
             ],
             structuredContent=hierarchy_result,
-            isError=False,
+            isError=not bool(hierarchy_result.get("ok", False)),
         )
     return CallToolResult(
         content=[TextContent(type="text", text="Unknown CADForge public tool.")],

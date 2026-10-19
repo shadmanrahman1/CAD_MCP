@@ -41,6 +41,9 @@ FAMILIES: frozenset[str] = frozenset(
         "table_assembly",
         "enclosure_lid",
         "shaft_pulley",
+        "cyberdeck",
+        "cyberdeck_enclosure",
+        "custom_csg",
     }
 )
 
@@ -64,5 +67,7 @@ COMPONENT_KINDS: frozenset[str] = frozenset(
         "hub",
         "motor_housing",
         "base",
+        "heatsink",
+        "bezel",
     }
 )

@@ -30,3 +30,24 @@ npm-debug.log*
 
 *.FCStd1
 *.FCBak
+
+.cadforge-workspace/
+output/
+.sidecar-venv/
+.spike-venv/
+
+# Internal agent workspaces, planning drafts, and review logs
+.agents/
+.codex/
+PLANS.md
+docs/benchmarks/
+docs/execplans/
+docs/learning/
+docs/licenses/
+docs/milestones/
+docs/project-control/
+docs/research/
+docs/reviews/
+docs/skill-cards/
+docs/smoke/
+
