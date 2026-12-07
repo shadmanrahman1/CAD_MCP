@@ -36,7 +36,7 @@ exclude = [
 [dependency-groups]
 dev = [
   "bandit[toml]>=1.8,<2",
-  "cryptography>=50,<51",
+  "cryptography>=50,<52",
   "pip-audit>=2.9,<3",
   "pre-commit>=4,<5",
   "pyright>=1.1.400,<2",
